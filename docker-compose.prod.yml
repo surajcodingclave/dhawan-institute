@@ -1,0 +1,18 @@
+# Isolated EduClave stack for the DigitalOcean droplet (168.144.24.44).
+# Public TLS + domain routing stay on the existing mehfil Caddy; this stack
+# only exposes the app on the shared "educlave" Docker network.
+#
+# Memory limit is set explicitly because this droplet runs several other
+# app+db stacks and is close to its RAM budget.
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: educlave-app
+    restart: unless-stopped
+    mem_limit: 300m
+
+networks:
+  default:
+    name: educlave
