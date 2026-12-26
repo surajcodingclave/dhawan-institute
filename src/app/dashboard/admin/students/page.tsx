@@ -483,6 +483,7 @@ export default function StudentsPage() {
               )}
             </div>
           )}
+          <section className="rounded-xl border border-blue-200 bg-blue-50/60 p-4"><h4 className="text-sm font-semibold text-blue-900">Student Portal Login</h4><div className="mt-2 grid gap-2 text-sm sm:grid-cols-2"><div><span className="text-slate-500">Login email:</span> <span className="font-medium text-slate-900">{viewStudent?.email || 'Not configured'}</span></div><div><span className="text-slate-500">Password:</span> <span className="font-medium text-slate-700">Protected — reset from Edit Student</span></div></div><p className="mt-2 text-xs text-slate-500">The login email shown here is the real student account ID. Passwords are securely hashed and cannot be displayed.</p></section>
           <DialogFooter showCloseButton>
             <Button variant="outline" onClick={() => viewStudent && openEdit(viewStudent)}>
               <Pencil className="mr-2 h-4 w-4" />
