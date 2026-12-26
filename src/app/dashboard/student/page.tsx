@@ -36,7 +36,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 
-const weeklyPerformance = [];
+const weeklyPerformance: { day: string; score: number }[] = [];
 
 const ATTENDANCE_COLORS = ['#3B82F6', '#EF4444', '#F59E0B'];
 
@@ -87,7 +87,7 @@ export default function StudentDashboard() {
     timetables.find((t) => student && t.class === student.class && t.section === student.section) ??
     timetables[0];
   const todaySchedule = classTimetable?.schedule.find((s) => s.day === todayName);
-  const batchTodaySchedule = batch?.schedule.filter((slot) => slot.days.some((day) => day.toLowerCase().startsWith(todayName.slice(0, 3).toLowerCase())));
+  const batchTodaySchedule = batch?.schedule?.filter((slot) => slot.days.some((day) => day.toLowerCase().startsWith(todayName.slice(0, 3).toLowerCase())));
 
   const recentAnnouncements = announcements
     .filter((a) => a.audience === 'All' || a.audience === 'Students')
@@ -273,7 +273,7 @@ export default function StudentDashboard() {
                 const colorClass = subjectColors[slot.subject] || 'border-l-gray-500 bg-gray-50/50';
                 return (
                   <div
-                    key={slot.periodNo}
+                    key={`${slot.subject}-${slot.startTime}`}
                     className={`rounded-xl border-l-4 p-3.5 ${colorClass} transition-all hover:shadow-md`}
                   >
                     <div className="flex items-center justify-between mb-1.5">
@@ -342,7 +342,7 @@ export default function StudentDashboard() {
                     <p className="text-sm font-semibold">{exam.name}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">{new Date(exam.startDate).toLocaleDateString('en-IN')}</p>
                   </div>
-                  <Badge variant="outline">{exam.type}</Badge>
+                  <Badge variant="outline">{exam.status}</Badge>
                 </div>
               ))}
             </div>
