@@ -8,16 +8,22 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useStudentsStore } from '@/lib/stores/students-store';
 import { useAttendanceStore } from '@/lib/stores/attendance-store';
+import { useAcademicStore } from '@/lib/stores/academic-store';
+import { useCurrentTeacher } from '@/hooks/use-current-records';
 import { Search, Users } from 'lucide-react';
 
 export default function TeacherStudentsPage() {
   const students = useStudentsStore((s) => s.students);
   const studentAttendance = useAttendanceStore((s) => s.studentAttendance);
-  const [selectedClass, setSelectedClass] = useState('10-A');
+  const teacher = useCurrentTeacher();
+  const batches = useAcademicStore((s) => s.classes);
+  const assignedBatches = batches.filter((batch) => batch.schedule?.some((slot) => slot.teacherId === teacher?.id) || teacher?.batchNumbers?.includes(batch.classNumber));
+  const [selectedClass, setSelectedClass] = useState('');
+  const activeClass = selectedClass || (assignedBatches[0] ? `${assignedBatches[0].classNumber}-${assignedBatches[0].sections[0]}` : '');
   const [search, setSearch] = useState('');
 
-  const classNum = parseInt(selectedClass.split('-')[0]);
-  const section = selectedClass.split('-')[1];
+  const classNum = parseInt(activeClass.split('-')[0]);
+  const section = activeClass.split('-')[1];
 
   const filteredStudents = students
     .filter(
@@ -38,19 +44,12 @@ export default function TeacherStudentsPage() {
 
       <div className="flex flex-col sm:flex-row gap-4">
         <div className="w-48">
-          <Select value={selectedClass} onValueChange={(v) => v && setSelectedClass(v)}>
+          <Select value={activeClass} onValueChange={(v) => v && setSelectedClass(v)}>
             <SelectTrigger>
               <SelectValue placeholder="Select Class" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="10-A">Class 10-A</SelectItem>
-              <SelectItem value="10-B">Class 10-B</SelectItem>
-              <SelectItem value="9-A">Class 9-A</SelectItem>
-              <SelectItem value="9-B">Class 9-B</SelectItem>
-              <SelectItem value="8-A">Class 8-A</SelectItem>
-              <SelectItem value="8-B">Class 8-B</SelectItem>
-              <SelectItem value="7-A">Class 7-A</SelectItem>
-              <SelectItem value="7-B">Class 7-B</SelectItem>
+              {assignedBatches.flatMap((batch) => batch.sections.map((sec) => <SelectItem key={`${batch.id}-${sec}`} value={`${batch.classNumber}-${sec}`}>{batch.name} ({sec})</SelectItem>))}
             </SelectContent>
           </Select>
         </div>
@@ -70,7 +69,7 @@ export default function TeacherStudentsPage() {
           <div className="flex items-center gap-2">
             <Users className="h-5 w-5 text-blue-600" />
             <CardTitle className="text-lg">
-              Class {selectedClass} ({filteredStudents.length} students)
+              {assignedBatches.find((batch) => batch.classNumber === classNum)?.name ?? 'Batch'} ({activeClass}) · {filteredStudents.length} students
             </CardTitle>
           </div>
         </CardHeader>
