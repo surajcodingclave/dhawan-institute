@@ -69,7 +69,7 @@ const writeRoles: Record<string, string[]> = {
   academic: ['admin'], students: ['admin'], teachers: ['admin'], families: ['admin'], admissions: ['admin'],
   assignments: ['admin', 'teacher'], attendance: ['admin', 'teacher'], exams: ['admin', 'teacher'],
   fees: ['admin', 'accountant'], finance: ['admin', 'accountant'], library: ['admin', 'librarian'],
-  announcements: ['admin', 'teacher'], messages: ['admin', 'teacher'], leaves: ['admin'],
+  announcements: ['admin', 'teacher'], messages: ['admin', 'teacher'], 'online-classes': ['admin'], leaves: ['admin'],
   timetable: ['admin'], transport: ['admin'], website: [], settings: [],
 };
 export function canWrite(user: AuthUser, module: string) { return user.role === 'super-admin' || writeRoles[module]?.includes(user.role); }
@@ -83,7 +83,7 @@ export async function project(user: AuthUser, scope: string, module: string, dat
   const ids = new Set(own.map((s) => s.id));
   if (user.role === 'teacher') {
     if (module === 'teachers') return { teachers: rows(data, 'teachers').filter((t) => t.id === user.teacherId) };
-    if (['students','families','assignments','attendance','exams','announcements','timetable','leaves','messages'].includes(module)) return data;
+    if (['students','families','assignments','attendance','exams','announcements','timetable','leaves','messages','online-classes'].includes(module)) return data;
     return emptyModule(module);
   }
   if (user.role === 'accountant' && ['students','families','fees','finance','teachers'].includes(module)) return data;
@@ -99,6 +99,7 @@ export async function project(user: AuthUser, scope: string, module: string, dat
   if (module === 'leaves') return { staffLeaves: rows(data, 'staffLeaves').filter((s) => s.applicantId === user.id), studentLeaves: rows(data, 'studentLeaves').filter((s) => ids.has(s.studentId)) };
   if (module === 'library') return { ...data, issuedBooks: rows(data, 'issuedBooks').filter((r) => ids.has(r.studentId)) };
   if (module === 'transport') return data;
+  if (module === 'online-classes') return data;
   if (module === 'announcements') return { announcements: rows(data, 'announcements').filter((a) => a.audience === 'All' || a.audience === (user.role === 'parent' ? 'Parents' : 'Students')) };
   if (module === 'messages') return { templates: [], messages: rows(data, 'messages').filter((m) => m.senderId === user.id || m.recipientId === user.id || (!!user.familyId && m.familyId === user.familyId)) };
   return emptyModule(module);
