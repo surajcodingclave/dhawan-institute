@@ -156,6 +156,28 @@
       grid-column: auto;
     }
   }
+  /* The batch dialog needs its own width; the shared dialog defaults to a narrow sm width. */
+  [data-slot="dialog-content"]:has(#batch-form) {
+    width: min(96vw, 1200px) !important;
+    max-width: min(96vw, 1200px) !important;
+    min-width: 0;
+  }
+  [data-slot="dialog-content"]:has(#batch-form) #batch-form > .grid.sm\:grid-cols-3 {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
+  @media (max-width: 899px) {
+    [data-slot="dialog-content"]:has(#batch-form) .grid.min-w-0.rounded-lg {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+    [data-slot="dialog-content"]:has(#batch-form) .grid.min-w-0.rounded-lg > * {
+      grid-column: auto !important;
+    }
+  }
+  @media (min-width: 900px) {
+    [data-slot="dialog-content"]:has(#batch-form) .grid.min-w-0.rounded-lg {
+      grid-template-columns: minmax(110px, 1fr) minmax(200px, 2fr) minmax(140px, 1.3fr) minmax(140px, 1.3fr) minmax(230px, 2fr) !important;
+    }
+  }
   html {
     @apply font-sans;
   }
