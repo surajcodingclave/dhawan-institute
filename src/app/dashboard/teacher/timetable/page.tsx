@@ -3,6 +3,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useTimetableStore } from '@/lib/stores/timetable-store';
+import { useAcademicStore } from '@/lib/stores/academic-store';
+import { useCurrentTeacher } from '@/hooks/use-current-records';
 import { Clock } from 'lucide-react';
 
 const subjectColors: Record<string, string> = {
@@ -25,10 +27,13 @@ const subjectColors: Record<string, string> = {
 
 export default function TeacherTimetablePage() {
   const sharedPeriods = useTimetableStore((s) => s.periods);
+  const teacher = useCurrentTeacher();
+  const batches = useAcademicStore((s) => s.classes);
   const timetables = useTimetableStore((s) => s.timetables);
   const classTimetable = timetables[0];
   const periods = classTimetable?.periods ?? sharedPeriods;
   const days = classTimetable?.schedule ?? [];
+  const assigned = batches.filter((batch) => batch.schedule?.some((slot) => slot.teacherId === teacher?.id) || teacher?.batchNumbers?.includes(batch.classNumber));
 
   return (
     <div className="space-y-6">
@@ -39,7 +44,7 @@ export default function TeacherTimetablePage() {
         </p>
       </div>
 
-      <Card>
+      <Card className="hidden">
         <CardHeader>
           <div className="flex items-center gap-2">
             <Clock className="h-5 w-5 text-blue-600" />
@@ -88,23 +93,8 @@ export default function TeacherTimetablePage() {
         </CardContent>
       </Card>
 
-      {/* Legend */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm">Subject Color Legend</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-wrap gap-2">
-            {Object.entries(subjectColors)
-              .filter(([key]) => !key.includes('Lab') && !key.includes('Assembly'))
-              .map(([subject, color]) => (
-                <Badge key={subject} variant="outline" className={`${color} text-xs`}>
-                  {subject}
-                </Badge>
-              ))}
-          </div>
-        </CardContent>
-      </Card>
+      <Card><CardHeader><CardTitle className="text-lg">My Batch Schedule</CardTitle></CardHeader><CardContent><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{assigned.flatMap((batch) => (batch.schedule ?? []).filter((slot) => slot.teacherId === teacher?.id || teacher?.batchNumbers?.includes(batch.classNumber)).map((slot, index) => <article key={`${batch.id}-${slot.subject}-${index}`} className={`rounded-xl border-l-4 p-4 shadow-sm ${subjectColors[slot.subject] ?? 'bg-slate-50 border-slate-200 text-slate-800'}`}><div className="flex items-start justify-between gap-2"><div><p className="text-xs font-semibold uppercase opacity-70">{batch.name}</p><h3 className="mt-1 font-semibold">{slot.subject}</h3></div><Badge variant="secondary">{slot.days.join(', ')}</Badge></div><p className="mt-3 flex items-center gap-2 text-sm"><Clock className="h-4 w-4" />{slot.startTime} – {slot.endTime}</p><p className="mt-2 text-xs opacity-75">{slot.teacherName ?? teacher?.name ?? 'Teacher'}</p></article>))}{!assigned.length && <p className="col-span-full py-8 text-center text-sm text-muted-foreground">No batch schedule assigned yet.</p>}</div></CardContent></Card>
+
     </div>
   );
 }
