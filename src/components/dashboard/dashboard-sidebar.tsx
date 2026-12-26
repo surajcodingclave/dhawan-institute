@@ -85,6 +85,7 @@ const navigationByRole: Record<UserRole, NavItem[]> = {
     { title: 'Fees', href: '/dashboard/admin/fees', icon: IndianRupee },
     { title: 'Timetable', href: '/dashboard/admin/timetable', icon: Calendar },
     { title: 'Communication', href: '/dashboard/admin/communication', icon: MessageSquare },
+    { title: 'Teacher Leave', href: '/dashboard/admin/leave', icon: CalendarOff },
     { title: 'Online Classes', href: '/dashboard/admin/admissions', icon: Video },
     { title: 'Reports', href: '/dashboard/admin/reports', icon: BarChart3 },
   ],
