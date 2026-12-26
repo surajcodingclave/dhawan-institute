@@ -252,8 +252,8 @@ export default function StudentsPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap gap-4 items-center justify-between rounded-2xl bg-gradient-to-r from-slate-950 via-blue-950 to-indigo-900 p-6 text-white shadow-lg">
+    <div className="min-w-0 w-full max-w-full space-y-6 overflow-x-hidden">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-slate-950 via-blue-950 to-indigo-900 p-4 text-white shadow-lg sm:p-6">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Students</h1>
           <p className="mt-1 text-blue-200">Your student directory. Find, organise and manage every profile.</p>
@@ -270,7 +270,7 @@ export default function StudentsPage() {
         </div>
       </div>
 
-      <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard title="Total Students" value={students.length.toLocaleString('en-IN')} change="Session 2025-26" icon={Users} iconColor="text-blue-600" iconBg="bg-blue-100" />
         <StatCard
           title="Boys"
@@ -291,7 +291,7 @@ export default function StudentsPage() {
         <StatCard title="New This Session" value={newThisSession} change="This session" changeType="positive" icon={UserPlus} iconColor="text-green-600" iconBg="bg-green-100" />
       </div>
 
-      <Card className="overflow-hidden rounded-2xl border-slate-200 shadow-sm">
+      <Card className="min-w-0 max-w-full overflow-hidden rounded-2xl border-slate-200 shadow-sm">
         <CardHeader>
           <div className="flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
             <CardTitle className="text-base">Student Records</CardTitle>
@@ -331,8 +331,8 @@ export default function StudentsPage() {
         </CardHeader>
         <CardContent>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div className="flex gap-1 rounded-xl bg-slate-100 p-1">{['all', 'active', 'inactive'].map((status) => <button key={status} aria-pressed={statusFilter === status} onClick={() => { setStatusFilter(status); setPage(1); }} className={`rounded-lg px-3 py-2 text-xs font-semibold capitalize transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${statusFilter === status ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500 hover:bg-white/60'}`}>{status === 'all' ? 'All students' : status}</button>)}</div>{(search || classFilter !== 'all' || sectionFilter !== 'all' || statusFilter !== 'all') && <Button size="sm" variant="ghost" onClick={clearFilters}><X className="mr-1 h-3 w-3" />Clear filters</Button>}</div>
-          <div className="rounded-xl border overflow-hidden">
-            <Table>
+          <div className="min-w-0 max-w-full overflow-x-auto rounded-xl border">
+            <Table className="min-w-[980px]">
               <TableHeader className="bg-slate-50 [&_th]:text-slate-600">
                 <TableRow>
                   <TableHead aria-sort={sort.key === 'name' ? sort.ascending ? 'ascending' : 'descending' : 'none'}><button onClick={() => changeSort('name')} className="flex items-center gap-2 py-3">Student<ArrowUpDown className="h-3 w-3" /></button></TableHead>
@@ -493,15 +493,15 @@ export default function StudentsPage() {
       </Dialog>
 
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
-        <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
+        <DialogContent className="w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-2xl border-slate-200 p-0 sm:max-w-3xl">
+          <DialogHeader className="border-b bg-gradient-to-r from-blue-50 via-indigo-50 to-white px-4 py-4 sm:px-6">
             <DialogTitle>{editing ? 'Edit Student' : 'Add New Student'}</DialogTitle>
             <DialogDescription>
               {editing ? 'Update student record details.' : 'Fill in the details to register a new student.'}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-6 bg-slate-50/70 p-4 sm:p-6">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="s-fname">First Name</Label>
                 <Input id="s-fname" placeholder="First name" value={form.firstName} onChange={(e) => setForm((f) => ({ ...f, firstName: e.target.value }))} />
@@ -544,7 +544,7 @@ export default function StudentsPage() {
                 </Select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="s-dob">Date of Birth</Label>
                 <Input id="s-dob" type="date" value={form.formDob} onChange={(e) => setForm((f) => ({ ...f, formDob: e.target.value }))} />
@@ -561,7 +561,7 @@ export default function StudentsPage() {
                 </Select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="s-father">Father&apos;s Name</Label>
                 <Input id="s-father" placeholder="Father's name" value={form.formFather} onChange={(e) => setForm((f) => ({ ...f, formFather: e.target.value }))} />
@@ -571,7 +571,7 @@ export default function StudentsPage() {
                 <Input id="s-mother" placeholder="Mother's name" value={form.formMother} onChange={(e) => setForm((f) => ({ ...f, formMother: e.target.value }))} />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="s-phone">Phone Number</Label>
                 <Input id="s-phone" placeholder="10-digit mobile" value={form.formPhone} onChange={(e) => setForm((f) => ({ ...f, formPhone: e.target.value }))} />
@@ -581,7 +581,7 @@ export default function StudentsPage() {
                 <Input id="s-email" type="email" placeholder="student@gmail.com" value={form.formEmail} onChange={(e) => setForm((f) => ({ ...f, formEmail: e.target.value }))} />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label>Category</Label>
                 <Select value={form.formCategory} onValueChange={(v) => v && setForm((f) => ({ ...f, formCategory: v }))}>
@@ -603,7 +603,7 @@ export default function StudentsPage() {
               <Label htmlFor="s-address">Address</Label>
               <Textarea id="s-address" placeholder="Full residential address" rows={2} value={form.formAddress} onChange={(e) => setForm((f) => ({ ...f, formAddress: e.target.value }))} />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="s-aadhaar">Aadhaar Number</Label>
                 <Input id="s-aadhaar" placeholder="XXXX-XXXX-XXXX" value={form.formAadhaar} onChange={(e) => setForm((f) => ({ ...f, formAadhaar: e.target.value }))} />
