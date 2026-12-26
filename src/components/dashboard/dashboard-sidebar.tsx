@@ -112,10 +112,10 @@ const navigationByRole: Record<UserRole, NavItem[]> = {
     { title: 'Receipts', href: '/dashboard/accountant/receipts', icon: FileCheck },
   ],
   student: [
-    { title: 'Online Examinations', href: '/dashboard/student/online-exams', icon: FileCheck },
     { title: 'Dashboard', href: '/dashboard/student', icon: LayoutDashboard },
     { title: 'My Profile', href: '/dashboard/student/profile', icon: User },
     { title: 'Attendance', href: '/dashboard/student/attendance', icon: ClipboardCheck },
+    { title: 'Online Examinations', href: '/dashboard/student/online-exams', icon: FileCheck },
     { title: 'Exam Results', href: '/dashboard/student/results', icon: Award },
     { title: 'Timetable', href: '/dashboard/student/timetable', icon: Calendar },
     { title: 'Assignments', href: '/dashboard/student/assignments', icon: PenLine },

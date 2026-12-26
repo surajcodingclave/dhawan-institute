@@ -152,18 +152,6 @@ export default function StudentTimetablePage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardContent className="pt-4">
-          <h4 className="text-sm font-medium mb-3">Subject Color Legend</h4>
-          <div className="flex flex-wrap gap-2">
-            {Object.entries(subjectColors).slice(0, 10).map(([subject, color]) => (
-              <div key={subject} className={`rounded-md border px-2 py-1 text-xs ${color}`}>
-                {subject}
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }
