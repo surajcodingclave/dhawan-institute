@@ -75,13 +75,17 @@ export default function SchoolsPage() {
     setFormOpen(true);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!form.name.trim() || !form.address.trim()) {
       toast.error('Centre name and address are required.');
       return;
     }
     if (!editing && (!form.adminName.trim() || !form.adminEmail.trim() || !form.adminPassword.trim())) {
       toast.error('Admin name, email, and password are required for a new centre.');
+      return;
+    }
+    if (!editing && form.adminPassword.length < 12) {
+      toast.error('Admin password must be at least 12 characters.');
       return;
     }
     if (!editing && users.some((user) => user.email.toLowerCase() === form.adminEmail.trim().toLowerCase())) {
@@ -101,16 +105,22 @@ export default function SchoolsPage() {
       updateSchool(editing.id, payload);
       toast.success(`Updated ${payload.name}`);
     } else {
-      const admin = addUser({
-        name: form.adminName.trim(),
-        email: form.adminEmail.trim(),
-        password: form.adminPassword,
-        role: 'admin',
-        avatar: '/images/avatars/admin.jpg',
+      const response = await fetch('/api/institutes', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          institute: payload,
+          admin: { name: form.adminName.trim(), email: form.adminEmail.trim(), password: form.adminPassword },
+        }),
       });
-      const centre = addSchool({ ...payload, adminUserId: admin.id, adminEmail: admin.email });
-      useUsersStore.getState().updateUser(admin.id, { instituteId: centre.id });
-      toast.success(`${payload.name} registered. Admin login created for ${admin.email}`);
+      const result = await response.json().catch(() => null) as { school?: SchoolCampus; error?: string } | null;
+      if (!response.ok || !result?.school) {
+        toast.error(result?.error || 'Could not create coaching centre');
+        return;
+      }
+      addSchool(result.school);
+      toast.success(`${payload.name} registered. Admin login created for ${form.adminEmail.trim()}`);
     }
     setFormOpen(false);
     setEditing(null);
