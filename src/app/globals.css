@@ -134,6 +134,12 @@
     [data-slot="sidebar-inset"] {
       min-width: 0;
     }
+    [data-slot="dialog-content"] .grid.min-w-0.rounded-lg {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+    [data-slot="dialog-content"] .grid.min-w-0.rounded-lg > * {
+      grid-column: auto !important;
+    }
   }
   html {
     @apply font-sans;
