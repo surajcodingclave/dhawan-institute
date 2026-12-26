@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -53,9 +53,15 @@ const emptyForm: TeacherForm = {
 export default function StaffPage() {
   const batches = useBatches();
   const teachers = useTeachersStore((s) => s.teachers);
+  const setTeachers = useTeachersStore((s) => s.setTeachers);
   const addTeacher = useTeachersStore((s) => s.addTeacher);
   const updateTeacher = useTeachersStore((s) => s.updateTeacher);
   const removeTeacher = useTeachersStore((s) => s.removeTeacher);
+  useEffect(() => {
+    fetch('/api/state/teachers', { credentials: 'include', cache: 'no-store' }).then(async (response) => {
+      if (response.ok) { const result = await response.json(); setTeachers(result.state?.teachers ?? []); }
+    }).catch(() => undefined);
+  }, [setTeachers]);
 
   const [search, setSearch] = useState('');
   const [deptFilter, setDeptFilter] = useState('all');

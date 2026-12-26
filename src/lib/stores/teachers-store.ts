@@ -8,6 +8,7 @@ import { nextPrefixedId } from '@/lib/ids';
 
 interface TeachersState {
   teachers: Teacher[];
+  setTeachers: (teachers: Teacher[]) => void;
   addTeacher: (teacher: Omit<Teacher, 'id' | 'employeeId'> & { id?: string; employeeId?: string }) => Teacher;
   updateTeacher: (id: string, patch: Partial<Teacher>) => void;
   removeTeacher: (id: string) => void;
@@ -17,6 +18,7 @@ export const useTeachersStore = create<TeachersState>()(
   persist(
     (set, get) => ({
       teachers: seed,
+      setTeachers: (teachers) => set({ teachers }),
       addTeacher: (input) => {
         const id = input.id ?? nextPrefixedId('TCH', get().teachers.map((t) => t.id));
         const teacher: Teacher = {

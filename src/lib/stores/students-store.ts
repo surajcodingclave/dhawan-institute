@@ -8,6 +8,7 @@ import { nextPrefixedId } from '@/lib/ids';
 
 interface StudentsState {
   students: Student[];
+  setStudents: (students: Student[]) => void;
   addStudent: (student: Omit<Student, 'id'> & { id?: string }) => Student;
   updateStudent: (id: string, patch: Partial<Student>) => void;
   removeStudent: (id: string) => void;
@@ -18,6 +19,7 @@ export const useStudentsStore = create<StudentsState>()(
   persist(
     (set, get) => ({
       students: seed,
+      setStudents: (students) => set({ students }),
       addStudent: (input) => {
         const student: Student = {
           ...input,

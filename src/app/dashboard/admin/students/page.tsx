@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -71,9 +71,15 @@ function splitName(name: string) {
 export default function StudentsPage() {
   const batches = useBatches();
   const students = useStudentsStore((s) => s.students);
+  const setStudents = useStudentsStore((s) => s.setStudents);
   const addStudent = useStudentsStore((s) => s.addStudent);
   const updateStudent = useStudentsStore((s) => s.updateStudent);
   const removeStudent = useStudentsStore((s) => s.removeStudent);
+  useEffect(() => {
+    fetch('/api/state/students', { credentials: 'include', cache: 'no-store' }).then(async (response) => {
+      if (response.ok) { const result = await response.json(); setStudents(result.state?.students ?? []); }
+    }).catch(() => undefined);
+  }, [setStudents]);
 
   const [search, setSearch] = useState('');
   const [classFilter, setClassFilter] = useState('all');
