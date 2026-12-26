@@ -6,7 +6,7 @@ export const moduleFields: Record<string, string[]> = {
   fees: ['feeStructure', 'feeRecords', 'familyPayments'], finance: ['expenses', 'payrollRuns'],
   leaves: ['staffLeaves', 'studentLeaves'], library: ['books', 'issuedBooks'],
   messages: ['messages', 'templates'], timetable: ['periods', 'timetables'], transport: ['routes'],
-  'online-exams': ['exams', 'attempts'], website: ['content'], settings: [],
+  'online-exams': ['exams', 'attempts'], 'online-classes': ['classes'], website: ['content'], settings: [],
 };
 export type DocumentData = Record<string, unknown>;
 export type DataRow = Record<string, unknown>;
