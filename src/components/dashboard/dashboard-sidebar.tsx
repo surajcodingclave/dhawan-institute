@@ -210,6 +210,8 @@ export function DashboardSidebar() {
                       tooltip={item.title}
                       className={isActive ? 'bg-blue-600 text-white hover:bg-blue-500 hover:text-white data-active:bg-blue-600 data-active:text-white' : 'text-slate-200 hover:bg-blue-900 hover:text-white'}
                       onClick={() => router.push(item.href)}
+                      onMouseEnter={() => router.prefetch(item.href)}
+                      onFocus={() => router.prefetch(item.href)}
                     >
                       <item.icon className="h-4 w-4" />
                       <span>{item.title}</span>

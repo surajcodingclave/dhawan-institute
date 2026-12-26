@@ -1,6 +1,8 @@
 import { createJSONStorage as jsonStorage, type StateStorage } from 'zustand/middleware';
+import { toast } from 'sonner';
 
 const revisions = new Map<string, number>();
+const pendingWrites = new Map<string, Promise<void>>();
 
 export function createJSONStorage<T>(_getStorage: () => StateStorage) {
   return jsonStorage<T>(() => ({
@@ -14,9 +16,12 @@ export function createJSONStorage<T>(_getStorage: () => StateStorage) {
         return JSON.stringify({ state: payload.state || {}, version: 0 });
       } catch { return null; }
     },
-    setItem: async (name: string, value: string) => {
+    setItem: (name: string, value: string) => {
       const module = name.replace(/^educlave-/, '');
       const parsed = JSON.parse(value) as { state?: Record<string, unknown> };
+      const previous = pendingWrites.get(module) || Promise.resolve();
+      // Serialize saves so each request uses the revision returned by the last.
+      const write = previous.then(async () => {
       const response = await fetch(`/api/state/${encodeURIComponent(module)}`, {
         method: 'PUT', credentials: 'include', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ state: parsed.state || {}, revision: revisions.get(module) || 0 }),
@@ -27,6 +32,15 @@ export function createJSONStorage<T>(_getStorage: () => StateStorage) {
       }
       const payload = await response.json() as { revision?: number };
       revisions.set(module, Number(payload.revision || 0));
+      });
+      const handled = write.catch((error: unknown) => {
+        toast.error(error instanceof Error ? error.message : 'Could not save changes. Refresh before editing again.');
+      });
+      pendingWrites.set(module, handled);
+      void handled.then(() => {
+        if (pendingWrites.get(module) === handled) pendingWrites.delete(module);
+      });
+      return handled;
     },
     removeItem: async () => undefined,
   }));
