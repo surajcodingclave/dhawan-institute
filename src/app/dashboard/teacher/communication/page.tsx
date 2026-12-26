@@ -10,6 +10,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useMessagesStore } from '@/lib/stores/messages-store';
 import { useStudentsStore } from '@/lib/stores/students-store';
+import { useAcademicStore } from '@/lib/stores/academic-store';
+import { useCurrentTeacher } from '@/hooks/use-current-records';
 import { toast } from 'sonner';
 import { Send, MessageSquare, Mail, Clock, Users } from 'lucide-react';
 
@@ -39,6 +41,9 @@ export default function TeacherCommunicationPage() {
   const messages = useMessagesStore((s) => s.messages);
   const sendMessage = useMessagesStore((s) => s.sendMessage);
   const students = useStudentsStore((s) => s.students);
+  const teacher = useCurrentTeacher();
+  const batches = useAcademicStore((s) => s.classes);
+  const assignedBatches = batches.filter((batch) => batch.schedule?.some((slot) => slot.teacherId === teacher?.id) || teacher?.batchNumbers?.includes(batch.classNumber));
   const [recipient, setRecipient] = useState('');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
@@ -51,11 +56,12 @@ export default function TeacherCommunicationPage() {
       toast.error('Enter a subject and message');
       return;
     }
-    const cls = classFromRecipient(recipient);
+    const cls = classFromRecipient(recipient.split('|')[0]);
     const count = cls
       ? students.filter((s) => s.class === cls.classNum && s.section === cls.section && s.status === 'active').length
       : students.filter((s) => s.status === 'active').length;
-    const to = recipientLabels[recipient] || 'Parents of Class 10-A';
+    const [classValue, audience] = recipient.split('|');
+    const to = `${audience === 'students' ? 'Students' : 'Parents'} of ${assignedBatches.find((b) => `${b.classNumber}-${b.sections[0]}` === classValue)?.name ?? 'selected batch'}`;
     sendMessage({
       to,
       recipient: to,
@@ -94,12 +100,7 @@ export default function TeacherCommunicationPage() {
                   <SelectValue placeholder="Select Recipient" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="parents-10a">Parents of Class 10-A</SelectItem>
-                  <SelectItem value="parents-9b">Parents of Class 9-B</SelectItem>
-                  <SelectItem value="parents-8a">Parents of Class 8-A</SelectItem>
-                  <SelectItem value="students-10a">Students of Class 10-A</SelectItem>
-                  <SelectItem value="all-parents">All My Class Parents</SelectItem>
-                  <SelectItem value="individual">Individual Parent</SelectItem>
+                  {assignedBatches.flatMap((batch) => batch.sections.flatMap((sec) => [<SelectItem key={`${batch.id}-${sec}-p`} value={`${batch.classNumber}-${sec}|parents`}>Parents of {batch.name} ({sec})</SelectItem>, <SelectItem key={`${batch.id}-${sec}-s`} value={`${batch.classNumber}-${sec}|students`}>Students of {batch.name} ({sec})</SelectItem>]))}
                 </SelectContent>
               </Select>
             </div>
