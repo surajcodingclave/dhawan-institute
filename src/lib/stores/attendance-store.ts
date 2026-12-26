@@ -20,6 +20,7 @@ export interface AttendanceMark {
   class: number;
   section: string;
   status: 'present' | 'absent' | 'late';
+  markedAt?: string;
 }
 
 interface AttendanceState {
@@ -43,6 +44,8 @@ export const useAttendanceStore = create<AttendanceState>()(
       studentAttendance: studentSeed,
       marks: {},
       submitClassAttendance: (date, classNum, section, marks) => {
+        const timestamp = new Date().toISOString();
+        const stampedMarks = marks.map((mark) => ({ ...mark, markedAt: timestamp }));
         const present = marks.filter((m) => m.status === 'present' || m.status === 'late').length;
         const absent = marks.filter((m) => m.status === 'absent').length;
         const row: ClassAttendance = { class: classNum, section, present, absent, total: marks.length };
@@ -55,7 +58,8 @@ export const useAttendanceStore = create<AttendanceState>()(
           daily.unshift({ date: date || todayISO(), classWise: [row] });
         }
 
-        const studentAttendance = get().studentAttendance.map((s) => {
+        const existingStats = get().studentAttendance;
+        const studentAttendance = [...existingStats, ...marks.filter((mark) => !existingStats.some((s) => s.studentId === mark.studentId)).map((mark) => ({ studentId: mark.studentId, studentName: mark.studentName, class: mark.class, section: mark.section, totalPresent: 0, totalAbsent: 0, totalDays: 0, percentage: 0 }))].map((s) => {
           const mark = marks.find((m) => m.studentId === s.studentId);
           if (!mark) return s;
           const already = get().marks[keyFor(date, classNum, section)]?.some((m) => m.studentId === s.studentId);
@@ -77,7 +81,7 @@ export const useAttendanceStore = create<AttendanceState>()(
         set({
           dailyRecords: daily,
           studentAttendance,
-          marks: { ...get().marks, [keyFor(date, classNum, section)]: marks },
+          marks: { ...get().marks, [keyFor(date, classNum, section)]: stampedMarks },
         });
       },
       updateStudentStats: (studentId, patch) =>

@@ -9,6 +9,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { StatCard } from '@/components/dashboard/stat-card';
 import { useAttendanceStore } from '@/lib/stores/attendance-store';
+import { useStudentsStore } from '@/lib/stores/students-store';
+import { useBatches } from '@/hooks/use-batches';
 import { todayISO } from '@/lib/ids';
 import { toast } from 'sonner';
 import { UserCheck, UserX, Clock, CalendarOff, Eye, ClipboardCheck } from 'lucide-react';
@@ -35,6 +37,8 @@ function getBadgeVariant(pct: number): 'default' | 'secondary' | 'destructive' {
 }
 
 export default function AttendancePage() {
+  const students = useStudentsStore((s) => s.students);
+  const batches = useBatches();
   const studentAttendance = useAttendanceStore((s) => s.studentAttendance);
   const monthlyStats = useAttendanceStore((s) => s.monthlyStats);
   const dailyRecords = useAttendanceStore((s) => s.dailyRecords);
@@ -75,18 +79,14 @@ export default function AttendancePage() {
 
   const classStudents = useMemo(() => {
     if (!viewClass) return [];
-    return studentAttendance.filter(
-      (s) => s.class === viewClass.class && s.section === viewClass.section
-    );
+    return studentAttendance.filter((s) => s.class === viewClass.class && s.section === viewClass.section);
   }, [viewClass, studentAttendance]);
 
   const markClassStudents = useMemo(() => {
     if (!markClass) return [];
     const [cls, sec] = markClass.split('-');
-    return studentAttendance.filter(
-      (s) => s.class === Number(cls) && s.section === sec
-    );
-  }, [markClass, studentAttendance]);
+    return students.filter((s) => s.class === Number(cls) && s.section === sec && s.status === 'active');
+  }, [markClass, students]);
 
   const [attendanceMarks, setAttendanceMarks] = useState<Record<string, 'Present' | 'Absent' | 'Late'>>({});
 
@@ -100,11 +100,9 @@ export default function AttendancePage() {
     if (!v) return;
     setMarkClass(v);
     const [cls, sec] = v.split('-');
-    const studs = studentAttendance.filter(
-      (s) => s.class === Number(cls) && s.section === sec
-    );
+    const studs = students.filter((s) => s.class === Number(cls) && s.section === sec && s.status === 'active');
     const defaults: Record<string, 'Present' | 'Absent' | 'Late'> = {};
-    studs.forEach((s) => { defaults[s.studentId] = 'Present'; });
+    studs.forEach((s) => { defaults[s.id] = 'Present'; });
     setAttendanceMarks(defaults);
   };
 
@@ -112,18 +110,18 @@ export default function AttendancePage() {
     if (!markClass) return;
     const [cls, sec] = markClass.split('-');
     const marks = markClassStudents.map((s) => ({
-      studentId: s.studentId,
-      studentName: s.studentName,
+      studentId: s.id,
+      studentName: s.name,
       class: s.class,
       section: s.section,
-      status: (attendanceMarks[s.studentId] ?? 'Present').toLowerCase() as 'present' | 'absent' | 'late',
+      status: (attendanceMarks[s.id] ?? 'Present').toLowerCase() as 'present' | 'absent' | 'late',
     }));
     submitClassAttendance(todayISO(), Number(cls), sec, marks);
     setShowMarkForm(false);
     toast.success(`Attendance submitted for Class ${markClass}`);
   };
 
-  const classOptions = classAttendanceSummary.map((c) => `${c.class}-${c.section}`);
+  const classOptions = batches.flatMap((batch) => batch.sections.map((section) => `${batch.classNumber}-${section}`));
 
   return (
     <div className="space-y-6">
@@ -305,14 +303,14 @@ export default function AttendancePage() {
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-1.5">
-              <label className="text-sm font-medium">Select Class</label>
+              <label className="text-sm font-medium">Select Batch</label>
               <Select value={markClass} onValueChange={(v) => v && handleClassSelect(v)}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Choose a class" />
                 </SelectTrigger>
                 <SelectContent>
                   {classOptions.map((opt) => (
-                    <SelectItem key={opt} value={opt}>Class {opt}</SelectItem>
+                    <SelectItem key={opt} value={opt}>{batches.find((batch) => batch.classNumber === Number(opt.split('-')[0]))?.name || `Batch ${opt.split('-')[0]}`} · {opt.split('-')[1]}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -329,29 +327,22 @@ export default function AttendancePage() {
                   </TableHeader>
                   <TableBody>
                     {markClassStudents.map((s) => (
-                      <TableRow key={s.studentId}>
-                        <TableCell className="font-medium text-sm">{s.studentName}</TableCell>
+                      <TableRow key={s.id}>
+                        <TableCell className="font-medium text-sm">{s.name}</TableCell>
                         <TableCell>
                           <div className="flex gap-1 justify-center">
                             {(['Present', 'Absent', 'Late'] as const).map((status) => {
-                              const isActive = attendanceMarks[s.studentId] === status;
+                              const isActive = attendanceMarks[s.id] === status;
                               const colorMap = {
                                 Present: isActive ? 'bg-green-100 text-green-700 border-green-300' : '',
                                 Absent: isActive ? 'bg-red-100 text-red-700 border-red-300' : '',
                                 Late: isActive ? 'bg-yellow-100 text-yellow-700 border-yellow-300' : '',
                               };
                               return (
-                                <Button
-                                  key={status}
-                                  size="sm"
-                                  variant="outline"
-                                  className={`text-xs px-2 h-7 ${colorMap[status]}`}
-                                  onClick={() =>
-                                    setAttendanceMarks((prev) => ({ ...prev, [s.studentId]: status }))
-                                  }
-                                >
+                                <label key={status} className={`flex cursor-pointer items-center gap-1 rounded-md border px-2 py-1 text-xs ${colorMap[status]}`}>
+                                  <input type="radio" name={`attendance-${s.id}`} value={status} checked={isActive} onChange={() => setAttendanceMarks((prev) => ({ ...prev, [s.id]: status }))} />
                                   {status}
-                                </Button>
+                                </label>
                               );
                             })}
                           </div>

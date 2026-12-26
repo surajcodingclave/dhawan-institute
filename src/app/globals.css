@@ -127,6 +127,16 @@
   button, input, select, textarea {
     @apply max-w-full;
   }
+  [data-slot="dialog-content"] form,
+  [data-slot="dialog-content"] fieldset,
+  [data-slot="dialog-content"] .grid > * {
+    min-width: 0;
+  }
+  [data-slot="dialog-content"] input,
+  [data-slot="dialog-content"] select,
+  [data-slot="dialog-content"] textarea {
+    min-width: 0;
+  }
   table {
     @apply w-full;
   }
@@ -187,5 +197,12 @@
   }
   html {
     @apply font-sans;
+  }
+  @media print {
+    body:has(.fee-receipt-dialog) * { visibility: hidden !important; }
+    body:has(.fee-receipt-dialog) .fee-receipt-dialog,
+    body:has(.fee-receipt-dialog) .fee-receipt-dialog * { visibility: visible !important; }
+    .fee-receipt-dialog { position: absolute !important; top: 0 !important; left: 0 !important; transform: none !important; width: 100% !important; max-width: none !important; box-shadow: none !important; }
+    .fee-receipt-dialog button { display: none !important; }
   }
 }

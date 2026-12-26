@@ -10,6 +10,7 @@ interface TimetableState {
   timetables: ClassTimetable[];
   updateSlot: (classNum: number, section: string, day: string, periodNo: number, slot: TimetableSlot) => void;
   upsertTimetable: (tt: ClassTimetable) => void;
+  removeBatchTimetables: (classNum: number) => void;
   updatePeriod: (periodNo: number, patch: Partial<Period>) => void;
 }
 
@@ -36,6 +37,7 @@ export const useTimetableStore = create<TimetableState>()(
         const others = get().timetables.filter((t) => !(t.class === tt.class && t.section === tt.section));
         set({ timetables: [...others, tt] });
       },
+      removeBatchTimetables: (classNum) => set({ timetables: get().timetables.filter((tt) => tt.class !== classNum) }),
       updatePeriod: (periodNo, patch) =>
         set({ periods: get().periods.map((p) => (p.periodNo === periodNo ? { ...p, ...patch } : p)) }),
     }),
