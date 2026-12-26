@@ -8,34 +8,13 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useStudentsStore } from '@/lib/stores/students-store';
+import { useAcademicStore } from '@/lib/stores/academic-store';
+import { useCurrentTeacher } from '@/hooks/use-current-records';
 import { useExamsStore } from '@/lib/stores/exams-store';
 import { downloadCsv } from '@/lib/export';
 import { toast } from 'sonner';
 import type { SubjectResult } from '@/data/exams';
 import { Save, Download, TrendingUp, TrendingDown, BarChart3, Users, Percent } from 'lucide-react';
-
-const prefilledMarks: Record<string, number> = {
-  STU001: 87,
-  STU002: 95,
-  STU003: 72,
-  STU004: 68,
-  STU005: 91,
-  STU006: 54,
-  STU007: 82,
-  STU008: 77,
-  STU009: 63,
-  STU010: 45,
-  STU011: 88,
-  STU012: 93,
-  STU013: 36,
-  STU014: 79,
-  STU015: 58,
-  STU016: 71,
-  STU017: 84,
-  STU018: 29,
-  STU019: 96,
-  STU020: 61,
-};
 
 function getGrade(marks: number): string {
   if (marks >= 91) return 'A1';
@@ -61,14 +40,18 @@ function gradeColor(grade: string): string {
 
 export default function TeacherMarksPage() {
   const students = useStudentsStore((s) => s.students);
+  const teacher = useCurrentTeacher();
+  const batches = useAcademicStore((s) => s.classes);
   const examTypes = useExamsStore((s) => s.examTypes);
   const saveMarks = useExamsStore((s) => s.saveMarks);
-  const [selectedClass, setSelectedClass] = useState('10-A');
+  const assignedBatches = batches.filter((batch) => batch.schedule?.some((slot) => slot.teacherId === teacher?.id));
+  const [selectedClass, setSelectedClass] = useState('');
+  const activeClass = selectedClass || (assignedBatches[0] ? `${assignedBatches[0].classNumber}-${assignedBatches[0].sections[0]}` : '');
   const [selectedSubject, setSelectedSubject] = useState('Mathematics');
   const [selectedExam, setSelectedExam] = useState('EXAM001');
 
-  const classNum = parseInt(selectedClass.split('-')[0]);
-  const section = selectedClass.split('-')[1];
+  const classNum = parseInt(activeClass.split('-')[0]);
+  const section = activeClass.split('-')[1];
   const filteredStudents = students.filter(
     (s) => s.class === classNum && s.section === section && s.status === 'active'
   );
@@ -78,9 +61,7 @@ export default function TeacherMarksPage() {
     students
       .filter((s) => s.class === classNum && s.section === section && s.status === 'active')
       .forEach((s) => {
-        if (prefilledMarks[s.id] !== undefined) {
-          initial[s.id] = String(prefilledMarks[s.id]);
-        }
+        initial[s.id] = '';
       });
     return initial;
   });
@@ -166,17 +147,13 @@ export default function TeacherMarksPage() {
         <CardContent className="pt-6">
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="w-full sm:w-48">
-              <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Class & Section</label>
-              <Select value={selectedClass} onValueChange={(v) => v && setSelectedClass(v)}>
+              <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Batch</label>
+              <Select value={activeClass} onValueChange={(v) => v && setSelectedClass(v)}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select Class" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="10-A">Class 10-A</SelectItem>
-                  <SelectItem value="10-B">Class 10-B</SelectItem>
-                  <SelectItem value="9-A">Class 9-A</SelectItem>
-                  <SelectItem value="9-B">Class 9-B</SelectItem>
-                  <SelectItem value="8-A">Class 8-A</SelectItem>
+                  {assignedBatches.flatMap((batch) => batch.sections.map((sec) => <SelectItem key={`${batch.id}-${sec}`} value={`${batch.classNumber}-${sec}`}>{batch.name} ({sec})</SelectItem>))}
                 </SelectContent>
               </Select>
             </div>
@@ -187,11 +164,7 @@ export default function TeacherMarksPage() {
                   <SelectValue placeholder="Subject" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Mathematics">Mathematics</SelectItem>
-                  <SelectItem value="Science">Science</SelectItem>
-                  <SelectItem value="English">English</SelectItem>
-                  <SelectItem value="Hindi">Hindi</SelectItem>
-                  <SelectItem value="Social Science">Social Science</SelectItem>
+                  {(assignedBatches.find((b) => b.classNumber === classNum)?.subjects ?? ['Mathematics']).map((subject) => <SelectItem key={subject} value={subject}>{subject}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
