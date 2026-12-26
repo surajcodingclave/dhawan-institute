@@ -7,6 +7,7 @@ import { Progress } from '@/components/ui/progress';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useCurrentStudent } from '@/hooks/use-current-records';
 import { useFeesStore } from '@/lib/stores/fees-store';
+import { useAcademicStore } from '@/lib/stores/academic-store';
 import { formatINR } from '@/lib/selectors';
 import { toast } from 'sonner';
 import { CURRENT_BILLING_MONTH, CURRENT_DUE_DATE } from '@/data/fees';
@@ -25,6 +26,7 @@ export default function StudentFeesPage() {
   const feeRecords = useFeesStore((s) => s.feeRecords);
   const feeStructure = useFeesStore((s) => s.feeStructure);
   const collectFee = useFeesStore((s) => s.collectFee);
+  const batches = useAcademicStore((s) => s.classes);
 
   const record = student ? feeRecords.find((r) => r.studentId === student.id) : undefined;
   const structure = record
@@ -33,7 +35,7 @@ export default function StudentFeesPage() {
       ? feeStructure.find((f) => f.class === student.class)
       : undefined;
 
-  if (!student || !record) {
+  if (!student) {
     return (
       <div className="space-y-6">
         <h1 className="text-2xl font-bold tracking-tight">Monthly Fee</h1>
@@ -42,16 +44,19 @@ export default function StudentFeesPage() {
     );
   }
 
-  const monthlyFee = record.amount;
-  const annualFee = structure?.totalAnnual ?? 0;
-  const billingMonth = record.billingMonth || CURRENT_BILLING_MONTH;
-  const dueDate = record.dueDate || CURRENT_DUE_DATE;
-  const paidPercentage = record.amount > 0 ? Math.round((record.paid / record.amount) * 1000) / 10 : 0;
+  const batch = batches.find((item) => item.classNumber === student.class && item.sections.includes(student.section));
+  const fallbackAmount = batch?.fee ? Math.round(batch.fee / 12) : structure?.monthly ?? 0;
+  const effectiveRecord = record ?? { id: '', studentId: student.id, studentName: student.name, class: student.class, section: student.section, amount: fallbackAmount, paid: 0, due: fallbackAmount, status: 'Pending' as const, dueDate: CURRENT_DUE_DATE, billingMonth: CURRENT_BILLING_MONTH };
+  const monthlyFee = effectiveRecord.amount;
+  const annualFee = structure?.totalAnnual ?? (batch?.fee ?? monthlyFee * 12);
+  const billingMonth = effectiveRecord.billingMonth || CURRENT_BILLING_MONTH;
+  const dueDate = effectiveRecord.dueDate || CURRENT_DUE_DATE;
+  const paidPercentage = effectiveRecord.amount > 0 ? Math.round((effectiveRecord.paid / effectiveRecord.amount) * 1000) / 10 : 0;
 
   const monthlyHistory = [{
-    month: billingMonth, amount: record.amount, paid: record.paid, due: record.due,
-    status: record.status === 'Paid' ? ('Paid' as const) : record.due > 0 ? ('Due' as const) : ('Partial' as const),
-    date: record.paymentDate, receipt: record.receiptNo,
+    month: billingMonth, amount: effectiveRecord.amount, paid: effectiveRecord.paid, due: effectiveRecord.due,
+    status: effectiveRecord.status === 'Paid' ? ('Paid' as const) : effectiveRecord.due > 0 ? ('Due' as const) : ('Partial' as const),
+    date: effectiveRecord.paymentDate, receipt: effectiveRecord.receiptNo,
   }];
 
   return (
@@ -62,19 +67,19 @@ export default function StudentFeesPage() {
             Monthly Fee — {billingMonth}
           </h1>
           <p className="text-muted-foreground">
-            Class {record.class}-{record.section} · Due {formatDueDate(dueDate)}
+            Batch {batch?.name ?? `${student.class}-${student.section}`} · Due {formatDueDate(dueDate)}
           </p>
         </div>
-        {record.due > 0 ? (
+        {record && effectiveRecord.due > 0 ? (
           <Button
             size="lg"
             onClick={() => {
-              collectFee(record.id, record.due, 'Online');
-              toast.success(`Paid ${formatINR(record.due)} online`);
+              collectFee(effectiveRecord.id, effectiveRecord.due, 'Online');
+              toast.success(`Paid ${formatINR(effectiveRecord.due)} online`);
             }}
           >
             <CreditCard className="mr-2 h-4 w-4" />
-            Pay Now — {formatINR(record.due)}
+            Pay Now — {formatINR(effectiveRecord.due)}
           </Button>
         ) : (
           <Badge className="bg-green-100 text-green-700 hover:bg-green-100 text-sm px-3 py-1.5">
@@ -106,7 +111,7 @@ export default function StudentFeesPage() {
             <div className="flex items-center justify-between">
               <div className="space-y-1">
                 <p className="text-xs font-medium text-muted-foreground">Total Paid</p>
-                <p className="text-2xl font-bold text-green-600">{formatINR(record.paid)}</p>
+                <p className="text-2xl font-bold text-green-600">{formatINR(effectiveRecord.paid)}</p>
                 <p className="text-xs text-muted-foreground">{paidPercentage}% of monthly fee</p>
               </div>
               <div className="h-12 w-12 rounded-lg bg-green-100 flex items-center justify-center">
@@ -115,21 +120,21 @@ export default function StudentFeesPage() {
             </div>
           </CardContent>
         </Card>
-        <Card className={record.due > 0 ? 'border-red-200' : undefined}>
+        <Card className={effectiveRecord.due > 0 ? 'border-red-200' : undefined}>
           <CardContent className="px-4 pt-4 pb-4">
             <div className="flex items-center justify-between">
               <div className="space-y-1">
                 <p className="text-xs font-medium text-muted-foreground">Balance Due</p>
-                <p className={`text-2xl font-bold ${record.due > 0 ? 'text-red-600' : 'text-green-600'}`}>
-                  {formatINR(record.due)}
+                <p className={`text-2xl font-bold ${effectiveRecord.due > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                  {formatINR(effectiveRecord.due)}
                 </p>
                 <p className="text-xs text-muted-foreground flex items-center gap-1">
                   <Calendar className="h-3 w-3" />
                   Due {formatDueDate(dueDate)}
                 </p>
               </div>
-              <div className={`h-12 w-12 rounded-lg flex items-center justify-center ${record.due > 0 ? 'bg-red-100' : 'bg-green-100'}`}>
-                {record.due > 0 ? (
+              <div className={`h-12 w-12 rounded-lg flex items-center justify-center ${effectiveRecord.due > 0 ? 'bg-red-100' : 'bg-green-100'}`}>
+                {effectiveRecord.due > 0 ? (
                   <AlertCircle className="h-6 w-6 text-red-600" />
                 ) : (
                   <IndianRupee className="h-6 w-6 text-green-600" />
