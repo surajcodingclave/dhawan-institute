@@ -29,6 +29,8 @@ import { useTimetableStore } from '@/lib/stores/timetable-store';
 import { useAnnouncementsStore } from '@/lib/stores/announcements-store';
 import { useAssignmentsStore } from '@/lib/stores/assignments-store';
 import { useMessagesStore } from '@/lib/stores/messages-store';
+import { useCurrentTeacher } from '@/hooks/use-current-records';
+import { useAcademicStore } from '@/lib/stores/academic-store';
 import { toast } from 'sonner';
 import {
   BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid,
@@ -110,6 +112,8 @@ const quotes = [
 export default function TeacherDashboard() {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
+  const teacher = useCurrentTeacher();
+  const batches = useAcademicStore((s) => s.classes);
   const students = useStudentsStore((s) => s.students);
   const periods = useTimetableStore((s) => s.periods);
   const announcements = useAnnouncementsStore((s) => s.announcements);
@@ -131,24 +135,29 @@ export default function TeacherDashboard() {
   const [msgBody, setMsgBody] = useState('');
 
   const today = new Date();
+  const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const dateStr = today.toLocaleDateString('en-IN', {
     weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
   });
   const quote = quotes[today.getDay() % quotes.length];
   const recentAnnouncements = announcements.slice(0, 3);
+  const assignedBatches = batches.filter((batch) => batch.schedule?.some((slot) => slot.teacherId === teacher?.id));
+  const assignedStudents = students.filter((s) => assignedBatches.some((batch) => batch.classNumber === s.class && batch.sections.includes(s.section)) && s.status === 'active');
+  const dynamicStats = statCards.map((card) => card.title === 'My Classes' ? { ...card, value: assignedBatches.length, sub: 'Assigned batches' } : card.title === "Today's Periods" ? { ...card, value: assignedBatches.reduce((n, b) => n + (b.schedule?.filter((slot) => slot.days.some((d) => d.toLowerCase().startsWith(today.getDay() === 0 ? 'sun' : dayNames[today.getDay()].slice(0, 3).toLowerCase()))).length ?? 0), 0), sub: 'Today' } : card.title === 'Avg Attendance' ? { ...card, value: assignedStudents.length ? '—' : '—', sub: `${assignedStudents.length} assigned students` } : card);
 
   return (
     <div className="space-y-6">
       {/* Welcome Header */}
       <div className="rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 p-6 text-white shadow-lg">
-        <h1 className="text-2xl font-bold tracking-tight">Good Morning, {user?.name ?? 'Teacher'}</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Good Morning, {teacher?.name ?? user?.name ?? 'Teacher'}</h1>
+        <p className="text-sm opacity-90 mt-1">{teacher?.employeeId ?? ''} · {teacher?.designation ?? 'Teacher'} · {teacher?.department ?? ''}</p>
         <p className="text-sm opacity-90 mt-1">{dateStr}</p>
         <p className="text-xs opacity-75 mt-2 italic max-w-xl">&ldquo;{quote}&rdquo;</p>
       </div>
 
       {/* Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {statCards.map((card) => (
+        {dynamicStats.map((card) => (
           <div
             key={card.title}
             className={`rounded-2xl bg-gradient-to-br ${card.gradient} p-5 text-white shadow-lg`}
