@@ -5,25 +5,14 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { useCurrentStudent } from '@/hooks/use-current-records';
 import { useAttendanceStore } from '@/lib/stores/attendance-store';
+import { useAcademicStore } from '@/lib/stores/academic-store';
 import { CalendarCheck, CalendarX, CalendarMinus, Calendar } from 'lucide-react';
 
-const presentDays = 22;
-const absentDays = 2;
-const halfDays = 1;
-const totalDays = 25;
-const percentage = 94.2;
-
-function generateCalendarDays() {
-  const now = new Date();
+function generateCalendarDays(now: Date, statusByDate: Map<string, 'present' | 'absent' | 'halfday'>) {
   const year = now.getFullYear();
   const month = now.getMonth();
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-  const presentSet = new Set([1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 14, 15, 16, 17, 18, 21, 22, 23, 24, 25, 28, 29]);
-  const absentSet = new Set([12, 30]);
-  const holidaySet = new Set([6, 13, 20, 27]);
-  const halfDaySet = new Set([19]);
 
   const days: { day: number; status: 'present' | 'absent' | 'holiday' | 'halfday' | 'future' | 'empty' }[] = [];
 
@@ -34,24 +23,13 @@ function generateCalendarDays() {
   for (let d = 1; d <= daysInMonth; d++) {
     if (d > now.getDate()) {
       days.push({ day: d, status: 'future' });
-    } else if (holidaySet.has(d)) {
-      days.push({ day: d, status: 'holiday' });
-    } else if (absentSet.has(d)) {
-      days.push({ day: d, status: 'absent' });
-    } else if (halfDaySet.has(d)) {
-      days.push({ day: d, status: 'halfday' });
-    } else if (presentSet.has(d)) {
-      days.push({ day: d, status: 'present' });
     } else {
-      days.push({ day: d, status: 'future' });
+      days.push({ day: d, status: statusByDate.get(`${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`) ?? 'future' });
     }
   }
 
   return days;
 }
-
-const calendarDays = generateCalendarDays();
-const monthName = new Date().toLocaleString('en-IN', { month: 'long', year: 'numeric' });
 
 const statusColors: Record<string, string> = {
   present: 'bg-green-500 text-white',
@@ -65,9 +43,25 @@ const statusColors: Record<string, string> = {
 export default function StudentAttendancePage() {
   const student = useCurrentStudent();
   const studentAttendance = useAttendanceStore((s) => s.studentAttendance);
+  const marks = useAttendanceStore((s) => s.marks);
+  const batches = useAcademicStore((s) => s.classes);
   const attendance = student
     ? studentAttendance.find((a) => a.studentId === student.id)
     : undefined;
+  const batch = student ? batches.find((b) => b.classNumber === student.class && b.sections.includes(student.section)) : undefined;
+  const startDate = batch?.startDate ?? student?.admissionDate ?? new Date().toISOString().slice(0, 10);
+  const records = Object.entries(marks).flatMap(([key, values]) => values.filter((m) => m.studentId === student?.id).map((m) => ({ date: key.split(':')[0], status: m.status })));
+  const validRecords = records.filter((r) => r.date >= startDate);
+  const presentDays = validRecords.filter((r) => r.status === 'present').length;
+  const absentDays = validRecords.filter((r) => r.status === 'absent').length;
+  const halfDays = validRecords.filter((r) => r.status === 'late').length;
+  const totalDays = validRecords.length;
+  const percentage = totalDays ? Math.round(((presentDays + halfDays) / totalDays) * 1000) / 10 : 0;
+  const now = new Date();
+  const statusByDate = new Map<string, 'present' | 'absent' | 'halfday'>();
+  validRecords.forEach((r) => statusByDate.set(r.date, r.status === 'late' ? 'halfday' : r.status));
+  const calendarDays = generateCalendarDays(now, statusByDate);
+  const monthName = now.toLocaleString('en-IN', { month: 'long', year: 'numeric' });
   return (
     <div className="space-y-6">
       <div>
