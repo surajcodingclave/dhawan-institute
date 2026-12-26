@@ -129,7 +129,7 @@ export default function AttendancePage() {
   const filteredMarks = useMemo(() => {
     const visibleStudents = students.filter((student) => !filterBatch || `${student.class}-${student.section}` === filterBatch);
     const saved = filterBatch ? marks[`${filterDate}:${filterBatch}`] || [] : Object.entries(marks).filter(([key]) => key.startsWith(`${filterDate}:`)).flatMap(([, entries]) => entries);
-    return visibleStudents.map((student) => saved.find((mark) => mark.studentId === student.id) || { studentId: student.id, studentName: student.name, class: student.class, section: student.section, status: 'not-marked' as const });
+    return visibleStudents.map((student) => saved.find((mark) => mark.studentId === student.id) || { studentId: student.id, studentName: student.name, class: student.class, section: student.section, status: 'not-marked' as const, markedAt: undefined });
   }, [filterBatch, filterDate, marks, students]);
 
   return (
