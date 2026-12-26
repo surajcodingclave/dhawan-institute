@@ -19,7 +19,7 @@ export default function ParentCommunicationPage() {
   const [body, setBody] = useState('');
 
   const thread = messages.filter(
-    (m) => m.senderRole === 'parent' || m.senderRole === 'teacher'
+    (m) => m.senderRole === 'admin' || m.senderRole === 'parent' || m.senderRole === 'teacher'
   );
   const circulars = announcements
     .filter((a) => a.audience === 'All' || a.audience === 'Parents')
@@ -44,6 +44,7 @@ export default function ParentCommunicationPage() {
             <div className="space-y-4 mb-4 max-h-[400px] overflow-y-auto">
               {thread.map((msg) => {
                 const isTeacher = msg.senderRole === 'teacher';
+                const isInstitute = msg.senderRole === 'admin';
                 return (
                   <div
                     key={msg.id}
@@ -58,13 +59,13 @@ export default function ParentCommunicationPage() {
                     >
                       <div className="flex items-center gap-2 mb-1">
                         <span className={`text-xs font-semibold ${isTeacher ? '' : 'text-blue-100'}`}>
-                          {isTeacher ? msg.to : user?.name ?? 'Parent'}
+                          {isTeacher ? msg.to : isInstitute ? 'Dhawan Institute' : user?.name ?? 'Parent'}
                         </span>
                         <Badge
                           variant="outline"
                           className={`text-[9px] ${isTeacher ? '' : 'border-blue-300 text-blue-100'}`}
                         >
-                          {isTeacher ? 'Teacher' : 'Parent'}
+                          {isTeacher ? 'Teacher' : isInstitute ? 'Institute' : 'Parent'}
                         </Badge>
                       </div>
                       {msg.subject && (

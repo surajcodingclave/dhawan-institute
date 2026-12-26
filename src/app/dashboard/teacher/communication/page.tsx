@@ -44,7 +44,7 @@ export default function TeacherCommunicationPage() {
   const [message, setMessage] = useState('');
   const [channel, setChannel] = useState('');
 
-  const recentMessages = messages.filter((m) => m.senderRole === 'teacher');
+  const recentMessages = messages.filter((m) => m.senderRole === 'admin' || m.senderRole === 'teacher');
 
   const handleSend = () => {
     if (!subject.trim() || !message.trim()) {
