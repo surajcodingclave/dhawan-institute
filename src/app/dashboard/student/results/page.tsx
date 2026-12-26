@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useCurrentStudent } from '@/hooks/use-current-records';
 import { useExamsStore } from '@/lib/stores/exams-store';
+import { useAcademicStore } from '@/lib/stores/academic-store';
 import { downloadCsv } from '@/lib/export';
 import { toast } from 'sonner';
 import type { ExamResult } from '@/data/exams';
@@ -24,9 +25,11 @@ export default function StudentResultsPage() {
   const student = useCurrentStudent();
   const results = useExamsStore((s) => s.results);
   const examTypes = useExamsStore((s) => s.examTypes);
+  const batches = useAcademicStore((s) => s.classes);
 
   const myResults = student ? results.filter((r) => r.studentId === student.id) : [];
   const examsWithResults = examTypes.filter((e) => myResults.some((r) => r.examId === e.id));
+  const batch = student ? batches.find((b) => b.classNumber === student.class && b.sections.includes(student.section)) : undefined;
 
   const handleDownload = () => {
     const rows = myResults.flatMap((r) => {
@@ -59,6 +62,19 @@ export default function StudentResultsPage() {
           Download Report
         </Button>
       </div>
+
+      {student && (
+        <Card className="border-indigo-100 bg-gradient-to-r from-indigo-50 via-white to-cyan-50">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wide text-indigo-600">Student scorecard</p>
+              <p className="text-lg font-semibold">{student.name}</p>
+              <p className="text-sm text-muted-foreground">ID: {student.id} · Batch: {batch?.name ?? `${student.class}-${student.section}`}</p>
+            </div>
+            <Badge variant="outline">{myResults.length} exam{myResults.length === 1 ? '' : 's'} published</Badge>
+          </CardContent>
+        </Card>
+      )}
 
       {examsWithResults.length === 0 ? (
         <p className="text-sm text-muted-foreground">No exam results available yet.</p>
