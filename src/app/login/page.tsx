@@ -72,10 +72,26 @@ export default function LoginPage() {
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  function handleRoleClick(role: string, roleEmail: string, rolePassword: string) {
+  async function handleRoleClick(role: string, roleEmail: string, rolePassword: string) {
     setEmail(roleEmail);
     setPassword(rolePassword);
     setSelectedRole(role);
+    if (role === 'super-admin' && process.env.NODE_ENV === 'development') {
+      try {
+        const response = await fetch('/api/auth/development-credentials', {
+          method: 'POST',
+          cache: 'no-store',
+        });
+        if (!response.ok) throw new Error('Could not load development credentials');
+        const credentials = await response.json();
+        setEmail(credentials.email || roleEmail);
+        setPassword(credentials.password || '');
+        toast.success('Development credentials filled');
+      } catch {
+        toast.error('Could not fill development credentials. Enter your password.');
+      }
+      return;
+    }
     toast.success(`Email filled for ${role.replace('-', ' ')}`, {
       description: 'Enter your password to continue.',
     });
