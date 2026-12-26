@@ -10,7 +10,7 @@ import { useAnnouncementsStore } from '@/lib/stores/announcements-store';
 import { useAttendanceStore } from '@/lib/stores/attendance-store';
 import { useExamsStore } from '@/lib/stores/exams-store';
 import { useAssignmentsStore } from '@/lib/stores/assignments-store';
-import { useLibraryStore } from '@/lib/stores/library-store';
+import { useAcademicStore } from '@/lib/stores/academic-store';
 import {
   CalendarCheck,
   GraduationCap,
@@ -20,7 +20,6 @@ import {
   Megaphone,
   FileText,
   TrendingUp,
-  Bus,
   CreditCard,
   Calendar,
 } from 'lucide-react';
@@ -37,27 +36,14 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 
-const weeklyPerformance = [
-  { day: 'Mon', score: 85 },
-  { day: 'Tue', score: 90 },
-  { day: 'Wed', score: 78 },
-  { day: 'Thu', score: 92 },
-  { day: 'Fri', score: 88 },
-  { day: 'Sat', score: 95 },
-];
+const weeklyPerformance = [];
 
 const ATTENDANCE_COLORS = ['#3B82F6', '#EF4444', '#F59E0B'];
 
-const upcomingExams = [
-  { subject: 'Mathematics', date: 'Apr 15, 2026', type: 'Unit Test' },
-  { subject: 'Science', date: 'Apr 18, 2026', type: 'Practical' },
-  { subject: 'English', date: 'Apr 22, 2026', type: 'Unit Test' },
-];
 
 const quickLinks = [
   { label: 'Report Card', icon: FileText, color: 'from-blue-500 to-blue-600', shadowColor: 'shadow-blue-500/20', path: '/dashboard/student/results' },
   { label: 'Assignments', icon: ClipboardList, color: 'from-amber-500 to-amber-600', shadowColor: 'shadow-amber-500/20', path: '/dashboard/student/assignments' },
-  { label: 'Bus Tracker', icon: Bus, color: 'from-green-500 to-green-600', shadowColor: 'shadow-green-500/20', path: '/dashboard/student/transport' },
   { label: 'Fee Details', icon: CreditCard, color: 'from-purple-500 to-purple-600', shadowColor: 'shadow-purple-500/20', path: '/dashboard/student/fees' },
 ];
 
@@ -89,16 +75,19 @@ export default function StudentDashboard() {
   const results = useExamsStore((s) => s.results);
   const assignments = useAssignmentsStore((s) => s.assignments);
   const submissions = useAssignmentsStore((s) => s.submissions);
-  const issuedBooks = useLibraryStore((s) => s.issuedBooks);
+  const academicClasses = useAcademicStore((s) => s.classes);
+  const examTypes = useExamsStore((s) => s.examTypes);
 
   const today = new Date();
   const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const todayName = dayNames[today.getDay()];
+  const batch = student ? academicClasses.find((item) => item.classNumber === student.class && item.sections.includes(student.section)) : undefined;
 
   const classTimetable =
     timetables.find((t) => student && t.class === student.class && t.section === student.section) ??
     timetables[0];
   const todaySchedule = classTimetable?.schedule.find((s) => s.day === todayName);
+  const batchTodaySchedule = batch?.schedule.filter((slot) => slot.days.some((day) => day.toLowerCase().startsWith(todayName.slice(0, 3).toLowerCase())));
 
   const recentAnnouncements = announcements
     .filter((a) => a.audience === 'All' || a.audience === 'Students')
@@ -119,9 +108,7 @@ export default function StudentDashboard() {
           !submissions.some((sub) => sub.assignmentId === a.id && sub.studentId === student.id)
       ).length
     : 0;
-  const libraryCount = student
-    ? issuedBooks.filter((b) => b.studentId === student.id && (b.status === 'Issued' || b.status === 'Overdue')).length
-    : 0;
+  const upcomingExams = examTypes.filter((exam) => exam.status !== 'Completed' && new Date(exam.startDate) >= today).slice(0, 3);
 
   const presentPct = attendance?.percentage ?? 94.2;
   const absentPct = attendance
@@ -185,8 +172,8 @@ export default function StudentDashboard() {
               <BookOpen className="h-5 w-5 text-white" />
             </div>
           </div>
-          <p className="text-3xl font-bold text-white">{libraryCount}</p>
-          <p className="text-sm text-white/80 mt-1">Library Books</p>
+          <p className="text-3xl font-bold text-white">{batch?.subjects?.length ?? 0}</p>
+          <p className="text-sm text-white/80 mt-1">Batch Subjects</p>
         </div>
       </div>
 
@@ -202,7 +189,7 @@ export default function StudentDashboard() {
           <CardContent>
             <div className="h-[220px]">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={weeklyPerformance} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                <LineChart data={latestResult ? latestResult.subjects.map((subject) => ({ day: subject.name.slice(0, 8), score: Math.round(subject.obtainedMarks / subject.maxMarks * 100) })) : weeklyPerformance} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                   <XAxis dataKey="day" fontSize={12} tickLine={false} axisLine={false} />
                   <YAxis fontSize={12} tickLine={false} axisLine={false} domain={[60, 100]} />
@@ -280,10 +267,9 @@ export default function StudentDashboard() {
           </div>
         </CardHeader>
         <CardContent>
-          {todaySchedule ? (
+          {batchTodaySchedule?.length ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {todaySchedule.slots.map((slot) => {
-                const period = periods.find((p) => p.periodNo === slot.periodNo);
+              {batchTodaySchedule.map((slot, index) => {
                 const colorClass = subjectColors[slot.subject] || 'border-l-gray-500 bg-gray-50/50';
                 return (
                   <div
@@ -291,15 +277,10 @@ export default function StudentDashboard() {
                     className={`rounded-xl border-l-4 p-3.5 ${colorClass} transition-all hover:shadow-md`}
                   >
                     <div className="flex items-center justify-between mb-1.5">
-                      <Badge variant="secondary" className="text-[10px] font-medium">
-                        P{slot.periodNo}
-                      </Badge>
-                      <span className="text-[10px] text-muted-foreground">
-                        {period?.startTime} - {period?.endTime}
-                      </span>
+                    <Badge variant="secondary" className="text-[10px] font-medium">Class {index + 1}</Badge><span className="text-[10px] text-muted-foreground">{slot.startTime} - {slot.endTime}</span>
                     </div>
                     <p className="text-sm font-semibold leading-tight">{slot.subject}</p>
-                    <p className="text-xs text-muted-foreground mt-1 truncate">{slot.teacher}</p>
+                    <p className="text-xs text-muted-foreground mt-1 truncate">{slot.teacherName ?? 'Teacher'}</p>
                   </div>
                 );
               })}
@@ -355,11 +336,11 @@ export default function StudentDashboard() {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {upcomingExams.map((exam, idx) => (
-                <div key={idx} className="rounded-xl border p-3.5 flex items-center justify-between hover:shadow-sm transition-shadow">
+              {upcomingExams.map((exam) => (
+                <div key={exam.id} className="rounded-xl border p-3.5 flex items-center justify-between hover:shadow-sm transition-shadow">
                   <div>
-                    <p className="text-sm font-semibold">{exam.subject}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">{exam.date}</p>
+                    <p className="text-sm font-semibold">{exam.name}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{new Date(exam.startDate).toLocaleDateString('en-IN')}</p>
                   </div>
                   <Badge variant="outline">{exam.type}</Badge>
                 </div>
