@@ -158,9 +158,16 @@
   }
   /* The batch dialog needs its own width; the shared dialog defaults to a narrow sm width. */
   [data-slot="dialog-content"]:has(#batch-form) {
-    width: min(96vw, 1200px) !important;
-    max-width: min(96vw, 1200px) !important;
+    width: min(94vw, 950px) !important;
+    max-width: min(94vw, 950px) !important;
     min-width: 0;
+  }
+  @media (min-width: 1024px) {
+    [data-slot="dialog-content"]:has(#batch-form) {
+      left: calc(50% + 8rem);
+      width: min(calc(100vw - 18rem), 950px) !important;
+      max-width: min(calc(100vw - 18rem), 950px) !important;
+    }
   }
   [data-slot="dialog-content"]:has(#batch-form) #batch-form > .grid.sm\:grid-cols-3 {
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
