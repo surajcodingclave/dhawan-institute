@@ -13,6 +13,8 @@ import { useStudentsStore } from '@/lib/stores/students-store';
 import { useAssignmentsStore } from '@/lib/stores/assignments-store';
 import { useMessagesStore } from '@/lib/stores/messages-store';
 import { useAuthStore } from '@/lib/store';
+import { useAcademicStore } from '@/lib/stores/academic-store';
+import { useCurrentTeacher } from '@/hooks/use-current-records';
 import { toast } from 'sonner';
 import type { Assignment } from '@/data/assignments';
 import {
@@ -39,6 +41,9 @@ export default function TeacherAssignmentsPage() {
   const removeAssignment = useAssignmentsStore((s) => s.removeAssignment);
   const sendMessage = useMessagesStore((s) => s.sendMessage);
   const user = useAuthStore((s) => s.user);
+  const teacher = useCurrentTeacher();
+  const batches = useAcademicStore((s) => s.classes);
+  const assignedBatches = batches.filter((batch) => batch.schedule?.some((slot) => slot.teacherId === teacher?.id) || teacher?.batchNumbers?.includes(batch.classNumber));
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -78,7 +83,8 @@ export default function TeacherAssignmentsPage() {
       toast.error('Enter an assignment title');
       return;
     }
-    const classLabel = assignClass || '10-A';
+    const classLabel = assignClass;
+    if (!classLabel) { toast.error('Select a batch'); return; }
     addAssignment({
       title: title.trim(),
       class: classLabel,
@@ -283,18 +289,13 @@ export default function TeacherAssignmentsPage() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Class</Label>
+                    <Label>Batch</Label>
                 <Select value={assignClass} onValueChange={(v) => v && setAssignClass(v)}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select Class" />
+                    <SelectValue placeholder="Select Batch" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="10-A">Class 10-A</SelectItem>
-                    <SelectItem value="10-B">Class 10-B</SelectItem>
-                    <SelectItem value="9-A">Class 9-A</SelectItem>
-                    <SelectItem value="9-B">Class 9-B</SelectItem>
-                    <SelectItem value="8-A">Class 8-A</SelectItem>
-                    <SelectItem value="7-C">Class 7-C</SelectItem>
+                    {assignedBatches.flatMap((batch) => batch.sections.map((sec) => <SelectItem key={`${batch.id}-${sec}`} value={`${batch.classNumber}-${sec}`}>{batch.name} ({sec})</SelectItem>))}
                   </SelectContent>
                 </Select>
               </div>
@@ -305,11 +306,7 @@ export default function TeacherAssignmentsPage() {
                     <SelectValue placeholder="Select Subject" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Mathematics">Mathematics</SelectItem>
-                    <SelectItem value="Science">Science</SelectItem>
-                    <SelectItem value="English">English</SelectItem>
-                    <SelectItem value="Hindi">Hindi</SelectItem>
-                    <SelectItem value="Social Science">Social Science</SelectItem>
+                    {(assignedBatches.find((batch) => `${batch.classNumber}-${batch.sections[0]}` === assignClass)?.subjects ?? ['Mathematics']).map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
@@ -382,18 +379,13 @@ export default function TeacherAssignmentsPage() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Class</Label>
+                <Label>Batch</Label>
                 <Select value={assignClass} onValueChange={(v) => v && setAssignClass(v)}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select Class" />
+                    <SelectValue placeholder="Select Batch" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="10-A">Class 10-A</SelectItem>
-                    <SelectItem value="10-B">Class 10-B</SelectItem>
-                    <SelectItem value="9-A">Class 9-A</SelectItem>
-                    <SelectItem value="9-B">Class 9-B</SelectItem>
-                    <SelectItem value="8-A">Class 8-A</SelectItem>
-                    <SelectItem value="7-C">Class 7-C</SelectItem>
+                    {assignedBatches.flatMap((batch) => batch.sections.map((sec) => <SelectItem key={`${batch.id}-${sec}`} value={`${batch.classNumber}-${sec}`}>{batch.name} ({sec})</SelectItem>))}
                   </SelectContent>
                 </Select>
               </div>
