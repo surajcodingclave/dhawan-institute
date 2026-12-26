@@ -71,6 +71,7 @@ function splitName(name: string) {
 export default function StudentsPage() {
   const batches = useBatches();
   const students = useStudentsStore((s) => s.students);
+  const portalUsers = useUsersStore((s) => s.users);
   const setStudents = useStudentsStore((s) => s.setStudents);
   const addStudent = useStudentsStore((s) => s.addStudent);
   const updateStudent = useStudentsStore((s) => s.updateStudent);
@@ -483,7 +484,7 @@ export default function StudentsPage() {
               )}
             </div>
           )}
-          <section className="rounded-xl border border-blue-200 bg-blue-50/60 p-4"><h4 className="text-sm font-semibold text-blue-900">Student Portal Login</h4><div className="mt-2 grid gap-2 text-sm sm:grid-cols-2"><div><span className="text-slate-500">Login email:</span> <span className="font-medium text-slate-900">{viewStudent?.email || 'Not configured'}</span></div><div><span className="text-slate-500">Password:</span> <span className="font-medium text-slate-700">Protected — reset from Edit Student</span></div></div><p className="mt-2 text-xs text-slate-500">The login email shown here is the real student account ID. Passwords are securely hashed and cannot be displayed.</p></section>
+          <section className="rounded-xl border border-blue-200 bg-blue-50/60 p-4"><h4 className="text-sm font-semibold text-blue-900">Portal Logins</h4><div className="mt-2 grid gap-2 text-sm sm:grid-cols-2"><div><span className="text-slate-500">Student email:</span> <span className="font-medium text-slate-900">{viewStudent?.email || 'Not configured'}</span><p className="text-xs text-slate-500">Password protected; reset from Edit.</p></div><div><span className="text-slate-500">Parent email:</span> <span className="font-medium text-slate-900">{portalUsers.find((u) => u.role === 'parent' && u.familyId === viewStudent?.familyId)?.email || 'Not configured'}</span><p className="text-xs text-slate-500">Parent password is protected and cannot be revealed.</p></div></div></section>
           <DialogFooter showCloseButton>
             <Button variant="outline" onClick={() => viewStudent && openEdit(viewStudent)}>
               <Pencil className="mr-2 h-4 w-4" />
