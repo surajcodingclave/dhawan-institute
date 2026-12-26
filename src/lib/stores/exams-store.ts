@@ -1,7 +1,8 @@
 'use client';
 
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { createJSONStorage } from '@/lib/institute-storage';
 import { examTypes as examSeed, results as resultSeed, type ExamType, type ExamResult, type SubjectResult } from '@/data/exams';
 import { nextPrefixedId } from '@/lib/ids';
 

@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { useUsersStore } from '@/lib/stores/users-store';
 import type { PortalUser } from '@/data/portal-users';
 import type { UserRole } from '@/lib/types';
-import { Users, UserCheck, UserX, UserPlus, Pencil, Trash2 } from 'lucide-react';
+import { Users, UserCheck, UserX, UserPlus, Pencil, Trash2, Eye, EyeOff, Power } from 'lucide-react';
 
 const ROLE_LABELS: Record<UserRole, string> = {
   'super-admin': 'Super Admin',
@@ -47,6 +47,7 @@ const roleBadgeColor: Record<string, string> = {
 };
 
 const emptyForm = {
+  instituteId: '', studentId: '', familyId: '',
   name: '',
   email: '',
   password: '',
@@ -64,6 +65,7 @@ export default function UsersPage() {
   const [editing, setEditing] = useState<PortalUser | null>(null);
   const [deleting, setDeleting] = useState<PortalUser | null>(null);
   const [form, setForm] = useState(emptyForm);
+  const [showPassword, setShowPassword] = useState(false);
 
   const stats = useMemo(() => {
     const total = users.length;
@@ -76,18 +78,21 @@ export default function UsersPage() {
   const openAdd = () => {
     setEditing(null);
     setForm(emptyForm);
+    setShowPassword(false);
     setFormOpen(true);
   };
 
   const openEdit = (user: PortalUser) => {
     setEditing(user);
     setForm({
+      instituteId: user.instituteId || '', studentId: user.studentId || '', familyId: user.familyId || '',
       name: user.name,
       email: user.email,
       password: user.password,
       role: user.role,
       status: user.status,
     });
+    setShowPassword(false);
     setFormOpen(true);
   };
 
@@ -98,6 +103,7 @@ export default function UsersPage() {
     }
     if (editing) {
       updateUser(editing.id, {
+        instituteId: form.instituteId || undefined, studentId: form.studentId || undefined, familyId: form.familyId || undefined,
         name: form.name.trim(),
         email: form.email.trim(),
         password: form.password,
@@ -107,6 +113,7 @@ export default function UsersPage() {
       toast.success(`Updated ${form.name.trim()}`);
     } else {
       addUser({
+        instituteId: form.instituteId || undefined, studentId: form.studentId || undefined, familyId: form.familyId || undefined,
         name: form.name.trim(),
         email: form.email.trim(),
         password: form.password,
@@ -126,6 +133,15 @@ export default function UsersPage() {
     toast.success(`Deleted ${deleting.name}`);
     setDeleting(null);
   };
+
+  const toggleAdminStatus = (user: PortalUser) => {
+    updateUser(user.id, { status: user.status === 'Active' ? 'Inactive' : 'Active' });
+    toast.success(`${user.name} is now ${user.status === 'Active' ? 'Inactive' : 'Active'}`);
+  };
+
+  const admins = users.filter((user) => user.role === 'admin');
+  const passwordStrength = form.password.length >= 10 ? 'Strong' : form.password.length >= 6 ? 'Medium' : 'Weak';
+  const passwordColor = passwordStrength === 'Strong' ? 'text-emerald-600' : passwordStrength === 'Medium' ? 'text-amber-600' : 'text-red-600';
 
   return (
     <div className="space-y-6">
@@ -212,30 +228,73 @@ export default function UsersPage() {
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Admin Accounts</CardTitle>
+          <p className="text-sm text-muted-foreground">Complete admin details and access controls for registered coaching centres.</p>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead><TableHead>Email / Login ID</TableHead><TableHead>Designation</TableHead>
+                <TableHead>Status</TableHead><TableHead>Last Login</TableHead><TableHead className="text-right">Access</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {admins.length ? admins.map((admin) => (
+                <TableRow key={admin.id}>
+                  <TableCell className="font-medium">{admin.name}</TableCell>
+                  <TableCell className="text-muted-foreground">{admin.email}</TableCell>
+                  <TableCell>{admin.designation || 'Centre Administrator'}</TableCell>
+                  <TableCell><Badge variant="secondary" className={admin.status === 'Active' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}>{admin.status}</Badge></TableCell>
+                  <TableCell className="text-muted-foreground">{admin.lastLogin}</TableCell>
+                  <TableCell className="text-right">
+                    <Button size="sm" variant="outline" onClick={() => toggleAdminStatus(admin)}>
+                      <Power className="h-3.5 w-3.5 mr-1.5" />{admin.status === 'Active' ? 'Deactivate' : 'Activate'}
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              )) : <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">No admin accounts yet. Register a coaching centre to create one.</TableCell></TableRow>}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>{editing ? 'Edit User' : 'Add User'}</DialogTitle>
+            <DialogTitle className="text-xl">{editing ? 'Edit User Account' : 'Create New User Account'}</DialogTitle>
             <DialogDescription>
-              {editing ? 'Update account details and role.' : 'Create a portal login with a role and status.'}
+              {editing ? 'Update access, identity and account status.' : 'Set up a secure portal account for a coaching team member.'}
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-3 py-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="user-name">Name</Label>
-              <Input id="user-name" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="user-email">Email</Label>
-              <Input id="user-email" type="email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="user-password">Password</Label>
-              <Input id="user-password" type="text" value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-5 py-3">
+            <section className="rounded-xl border bg-muted/20 p-4 space-y-4">
+              <div><p className="font-semibold">Account details</p><p className="text-xs text-muted-foreground mt-1">These details identify the person across the portal.</p></div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5"><Label htmlFor="user-name">Full name</Label><Input id="user-name" placeholder="e.g. Rahul Sharma" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} /></div>
+                <div className="space-y-1.5"><Label htmlFor="user-email">Login email</Label><Input id="user-email" type="email" placeholder="name@dhawaninstitute.in" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} /></div>
+              </div>
+            </section>
+            <section className="rounded-xl border bg-muted/20 p-4 space-y-4">
+              <div><p className="font-semibold">Login security</p><p className="text-xs text-muted-foreground mt-1">Share the password securely with the account owner.</p></div>
               <div className="space-y-1.5">
-                <Label>Role</Label>
+                <Label htmlFor="user-password">Password</Label>
+                <div className="relative">
+                  <Input id="user-password" type={showPassword ? 'text' : 'password'} placeholder="Minimum 6 characters" value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} className="pr-10" />
+                <button type="button" onClick={() => setShowPassword((value) => !value)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+                {form.password && <p className={`text-xs font-medium ${passwordColor}`}>Password strength: {passwordStrength}</p>}
+              </div>
+            </section>
+            <section className="rounded-xl border bg-muted/20 p-4 space-y-4">
+              <div><p className="font-semibold">Access control</p><p className="text-xs text-muted-foreground mt-1">Choose what this user can access.</p></div>
+              <div className="grid gap-3 sm:grid-cols-3"><div><Label htmlFor="link-institute">Institute ID</Label><Input id="link-institute" placeholder="e.g. SCH001" value={form.instituteId} onChange={(e) => setForm({ ...form, instituteId: e.target.value.trim() })} /></div><div><Label htmlFor="link-student">Student record ID</Label><Input id="link-student" placeholder="For student accounts" value={form.studentId} onChange={(e) => setForm({ ...form, studentId: e.target.value.trim() })} /></div><div><Label htmlFor="link-family">Family ID</Label><Input id="link-family" placeholder="For parent accounts" value={form.familyId} onChange={(e) => setForm({ ...form, familyId: e.target.value.trim() })} /></div></div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5"><Label>Role</Label>
                 <Select value={form.role} onValueChange={(v) => v && setForm((f) => ({ ...f, role: v as UserRole }))}>
                   <SelectTrigger className="w-full">
                     <SelectValue />
@@ -249,8 +308,7 @@ export default function UsersPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1.5">
-                <Label>Status</Label>
+                <div className="space-y-1.5"><Label>Status</Label>
                 <Select
                   value={form.status}
                   onValueChange={(v) => v && setForm((f) => ({ ...f, status: v as PortalUser['status'] }))}
@@ -264,7 +322,13 @@ export default function UsersPage() {
                   </SelectContent>
                 </Select>
               </div>
-            </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {(['admin', 'teacher', 'accountant', 'student', 'parent'] as UserRole[]).map((role) => (
+                  <Button key={role} type="button" size="sm" variant={form.role === role ? 'default' : 'outline'} onClick={() => setForm((f) => ({ ...f, role }))}>{ROLE_LABELS[role]}</Button>
+                ))}
+              </div>
+            </section>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setFormOpen(false)}>

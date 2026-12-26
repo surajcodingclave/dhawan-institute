@@ -8,6 +8,7 @@ export type UserRole =
   | 'librarian';
 
 export interface AuthUser {
+  instituteId?: string;
   id: string;
   name: string;
   email: string;

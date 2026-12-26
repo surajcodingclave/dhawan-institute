@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useAuthStore, type UserRole } from '@/lib/store';
+import { signOut, useAuthStore, type UserRole } from '@/lib/store';
 import { useSettingsStore } from '@/lib/stores/settings-store';
 import {
   Sidebar,
@@ -67,6 +67,7 @@ const navigationByRole: Record<UserRole, NavItem[]> = {
     { title: 'Dashboard', href: '/dashboard/super-admin', icon: LayoutDashboard },
     { title: 'Coaching Management', href: '/dashboard/super-admin/schools', icon: Building2 },
     { title: 'User Management', href: '/dashboard/super-admin/users', icon: Users },
+    { title: 'Staff & Teachers', href: '/dashboard/super-admin/staff', icon: Users },
     { title: 'Website CMS', href: '/dashboard/super-admin/website-cms', icon: Globe },
     { title: 'Academic Config', href: '/dashboard/super-admin/academic-config', icon: Settings },
     { title: 'Fee Setup', href: '/dashboard/super-admin/fee-setup', icon: CreditCard },
@@ -78,16 +79,18 @@ const navigationByRole: Record<UserRole, NavItem[]> = {
     { title: 'Students', href: '/dashboard/admin/students', icon: GraduationCap },
     { title: 'Families & Siblings', href: '/dashboard/admin/families', icon: Link2 },
     { title: 'Staff / HR', href: '/dashboard/admin/staff', icon: Users },
+    { title: 'Batches & Subjects', href: '/dashboard/admin/academic-config', icon: Settings },
+    { title: 'Online Examinations', href: '/dashboard/admin/online-exams', icon: FileCheck },
     { title: 'Attendance', href: '/dashboard/admin/attendance', icon: ClipboardCheck },
     { title: 'Academics', href: '/dashboard/admin/academics', icon: BookOpen },
     { title: 'Fees', href: '/dashboard/admin/fees', icon: IndianRupee },
     { title: 'Timetable', href: '/dashboard/admin/timetable', icon: Calendar },
-    { title: 'Transport', href: '/dashboard/admin/transport', icon: Bus },
     { title: 'Communication', href: '/dashboard/admin/communication', icon: MessageSquare },
     { title: 'Admissions', href: '/dashboard/admin/admissions', icon: UserPlus },
     { title: 'Reports', href: '/dashboard/admin/reports', icon: BarChart3 },
   ],
   teacher: [
+    { title: 'Online Examinations', href: '/dashboard/teacher/online-exams', icon: FileCheck },
     { title: 'Dashboard', href: '/dashboard/teacher', icon: LayoutDashboard },
     { title: 'Attendance', href: '/dashboard/teacher/attendance', icon: ClipboardCheck },
     { title: 'Marks Entry', href: '/dashboard/teacher/marks', icon: FileEdit },
@@ -110,6 +113,7 @@ const navigationByRole: Record<UserRole, NavItem[]> = {
     { title: 'Receipts', href: '/dashboard/accountant/receipts', icon: FileCheck },
   ],
   student: [
+    { title: 'Online Examinations', href: '/dashboard/student/online-exams', icon: FileCheck },
     { title: 'Dashboard', href: '/dashboard/student', icon: LayoutDashboard },
     { title: 'My Profile', href: '/dashboard/student/profile', icon: User },
     { title: 'Attendance', href: '/dashboard/student/attendance', icon: ClipboardCheck },
@@ -121,6 +125,7 @@ const navigationByRole: Record<UserRole, NavItem[]> = {
     { title: 'Transport', href: '/dashboard/student/transport', icon: Bus },
   ],
   parent: [
+    { title: 'Online Test Results', href: '/dashboard/parent/online-exams', icon: Award },
     { title: 'Dashboard', href: '/dashboard/parent', icon: LayoutDashboard },
     { title: 'My Children', href: '/dashboard/parent/children', icon: Users },
     { title: 'Attendance', href: '/dashboard/parent/attendance', icon: ClipboardCheck },
@@ -163,20 +168,17 @@ function getInitials(name: string) {
 export function DashboardSidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, logout } = useAuthStore();
+  const { user } = useAuthStore();
   const schoolName = useSettingsStore((s) => s.schoolName);
 
   if (!user) return null;
 
   const navItems = navigationByRole[user.role] || [];
 
-  const handleLogout = () => {
-    logout();
-    router.push('/login');
-  };
+  const handleLogout = signOut;
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible="icon" className="[--sidebar:#0f2348] [--sidebar-foreground:#e2e8f0] [--sidebar-accent:#1e3a66] [--sidebar-accent-foreground:#ffffff] [--sidebar-border:#294267] [&_[data-slot=sidebar-inner]]:bg-[#0f2348] [&_.text-muted-foreground]:text-blue-200/80 [&_[data-slot=sidebar-group-label]]:text-blue-200/70">
       <SidebarHeader className="p-4">
         <Link href={`/dashboard/${user.role}`} className="flex items-center gap-3">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white">
@@ -206,7 +208,7 @@ export function DashboardSidebar() {
                     <SidebarMenuButton
                       isActive={isActive}
                       tooltip={item.title}
-                      className={isActive ? 'bg-blue-50 text-blue-700 hover:bg-blue-100 hover:text-blue-800 dark:bg-blue-950 dark:text-blue-300 dark:hover:bg-blue-900' : ''}
+                      className={isActive ? 'bg-blue-600 text-white hover:bg-blue-500 hover:text-white data-active:bg-blue-600 data-active:text-white' : 'text-slate-200 hover:bg-blue-900 hover:text-white'}
                       onClick={() => router.push(item.href)}
                     >
                       <item.icon className="h-4 w-4" />

@@ -1,4 +1,7 @@
 export interface Teacher {
+  batchNumbers?: number[];
+  staffType?: 'teacher' | 'staff';
+  status?: 'active' | 'inactive';
   id: string;
   name: string;
   designation: 'PGT' | 'TGT' | 'PRT';

@@ -1,5 +1,6 @@
 'use client';
 
+import '@/lib/fresh-start';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { schools as seed, type SchoolCampus } from '@/data/schools';
@@ -31,13 +32,15 @@ export const useSchoolsStore = create<SchoolsState>()(
     {
       name: 'educlave-schools',
       storage: createJSONStorage(() => localStorage),
+      version: 2,
+      migrate: () => ({ schools: [] }),
       merge: (persisted, current) => {
         const saved = persisted as Partial<SchoolsState> | undefined;
         return {
           ...current,
           ...saved,
           // This client uses a single coaching centre; discard old multi-branch seed data.
-          schools: saved?.schools?.slice(0, 1) ?? current.schools,
+          schools: saved?.schools ?? current.schools,
         };
       },
     }

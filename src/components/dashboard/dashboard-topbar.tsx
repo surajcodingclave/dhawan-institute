@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { useAuthStore } from '@/lib/store';
+import { signOut, useAuthStore } from '@/lib/store';
 import { useSettingsStore } from '@/lib/stores/settings-store';
 import { useAnnouncementsStore } from '@/lib/stores/announcements-store';
 import { useMessagesStore } from '@/lib/stores/messages-store';
@@ -68,7 +68,7 @@ function getBreadcrumbs(pathname: string): { label: string; href?: string }[] {
 export function DashboardTopbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, logout } = useAuthStore();
+  const { user } = useAuthStore();
   const academicYear = useSettingsStore((s) => s.academicYear);
   const announcementCount = useAnnouncementsStore((s) => s.announcements.length);
   const inboxCount = useMessagesStore((s) => s.messages.length);
@@ -78,10 +78,7 @@ export function DashboardTopbar() {
 
   const breadcrumbs = getBreadcrumbs(pathname);
 
-  const handleLogout = () => {
-    logout();
-    router.push('/login');
-  };
+  const handleLogout = signOut;
 
   return (
     <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 border-b bg-background px-4">

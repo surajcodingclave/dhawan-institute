@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/lib/store';
-import { useUsersStore } from '@/lib/stores/users-store';
 import { PORTAL_ACCOUNTS, APP_NAME, COMPANY_NAME } from '@/lib/constants';
 import {
   Shield,
@@ -77,8 +76,8 @@ export default function LoginPage() {
     setEmail(roleEmail);
     setPassword(rolePassword);
     setSelectedRole(role);
-    toast.success(`Credentials filled for ${role.replace('-', ' ')}`, {
-      description: 'Click "Sign In" to continue.',
+    toast.success(`Email filled for ${role.replace('-', ' ')}`, {
+      description: 'Enter your password to continue.',
     });
   }
 
@@ -89,24 +88,28 @@ export default function LoginPage() {
       return;
     }
 
-    const user = useUsersStore.getState().authenticate(email, password);
-
-    if (!user) {
-      toast.error('Invalid credentials', {
-        description: 'Check email and password, or use a role card to auto-fill.',
+    setIsLoading(true);
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ email, password }),
       });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || !payload?.user) throw new Error(payload?.error || 'Invalid credentials');
+      const user = payload.user;
+      login(user);
+      toast.success('Login successful!', { description: `Welcome back, ${user.name || user.email}.` });
+      await new Promise((r) => setTimeout(r, 400));
+      const requested = new URLSearchParams(window.location.search).get('next');
+      const destination = requested?.startsWith(`/dashboard/${user.role}/`) ? requested : `/dashboard/${user.role}`;
+      window.location.assign(destination);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Invalid credentials');
+      setIsLoading(false);
       return;
     }
-
-    setIsLoading(true);
-    useUsersStore.getState().touchLogin(user.id);
-    login(user);
-    toast.success('Login successful!', {
-      description: `Welcome back, ${user.name}.`,
-    });
-
-    await new Promise((r) => setTimeout(r, 400));
-    router.push(`/dashboard/${user.role}`);
   }
 
   return (
@@ -213,7 +216,7 @@ export default function LoginPage() {
 
               <div className="mt-6 rounded-lg border border-blue-500/20 bg-blue-500/5 p-3">
                 <p className="text-center text-xs text-blue-300/80">
-                  Select a role card to fill credentials, or sign in with an account created in User Management.
+                  Select a role card to fill your email, or sign in with an account created in User Management.
                 </p>
               </div>
             </CardContent>
@@ -227,7 +230,7 @@ export default function LoginPage() {
               Quick role access
             </h3>
             <p className="mt-1 text-sm text-slate-400">
-              Click a role to fill that account&apos;s credentials
+              Click a role to fill the account email
             </p>
           </div>
 

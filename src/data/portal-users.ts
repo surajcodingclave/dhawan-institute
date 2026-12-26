@@ -1,6 +1,7 @@
 import type { UserRole } from '@/lib/types';
 
 export interface PortalUser {
+  instituteId?: string;
   id: string;
   name: string;
   email: string;
@@ -15,13 +16,13 @@ export interface PortalUser {
   teacherId?: string;
 }
 
-const DEFAULT_PASSWORD = 'Dhawan@2026';
+const DEFAULT_PASSWORD = 'School@2026';
 
 export const portalUsers: PortalUser[] = [
   {
     id: 'USR001',
     name: 'Dhawan Institute Admin',
-    email: 'admin@dhawaninstitute.in',
+    email: 'superadmin@dpacademy.edu.in',
     password: DEFAULT_PASSWORD,
     role: 'super-admin',
     avatar: '/images/avatars/super-admin.jpg',
@@ -29,21 +30,12 @@ export const portalUsers: PortalUser[] = [
     status: 'Active',
     lastLogin: '2026-04-03',
   },
-  {
-    id: 'USR002',
-    name: 'Institute Director',
-    email: 'director@dhawaninstitute.in',
-    password: DEFAULT_PASSWORD,
-    role: 'admin',
-    avatar: '/images/avatars/admin.jpg',
-    designation: 'Principal',
-    status: 'Active',
-    lastLogin: '2026-04-03',
-  },
+  /* New centre admins are created during centre registration. */
+  /*
   {
     id: 'USR003',
     name: 'JEE Faculty',
-    email: 'faculty@dhawaninstitute.in',
+    email: 'teacher@dpacademy.edu.in',
     password: DEFAULT_PASSWORD,
     role: 'teacher',
     avatar: '/images/avatars/teacher.jpg',
@@ -55,7 +47,7 @@ export const portalUsers: PortalUser[] = [
   {
     id: 'USR004',
     name: 'Institute Accounts',
-    email: 'accounts@dhawaninstitute.in',
+    email: 'accountant@dpacademy.edu.in',
     password: DEFAULT_PASSWORD,
     role: 'accountant',
     avatar: '/images/avatars/accountant.jpg',
@@ -66,7 +58,7 @@ export const portalUsers: PortalUser[] = [
   {
     id: 'USR005',
     name: 'JEE Aspirant',
-    email: 'aspirant@dhawaninstitute.in',
+    email: 'student@dpacademy.edu.in',
     password: DEFAULT_PASSWORD,
     role: 'student',
     avatar: '/images/avatars/student.jpg',
@@ -79,7 +71,7 @@ export const portalUsers: PortalUser[] = [
   {
     id: 'USR006',
     name: 'Parent / Guardian',
-    email: 'parent@dhawaninstitute.in',
+    email: 'parent@dpacademy.edu.in',
     password: DEFAULT_PASSWORD,
     role: 'parent',
     avatar: '/images/avatars/parent.jpg',
@@ -91,7 +83,7 @@ export const portalUsers: PortalUser[] = [
   {
     id: 'USR007',
     name: 'Study Material Manager',
-    email: 'materials@dhawaninstitute.in',
+    email: 'librarian@dpacademy.edu.in',
     password: DEFAULT_PASSWORD,
     role: 'librarian',
     avatar: '/images/avatars/librarian.jpg',
@@ -102,7 +94,7 @@ export const portalUsers: PortalUser[] = [
   {
     id: 'USR008',
     name: 'Dr. Raghunath Prasad',
-    email: 'physics@dhawaninstitute.in',
+    email: 'raghunath.prasad@dpacademy.edu.in',
     password: DEFAULT_PASSWORD,
     role: 'teacher',
     avatar: '/images/teachers/teacher-1.jpg',
@@ -114,7 +106,7 @@ export const portalUsers: PortalUser[] = [
   {
     id: 'USR009',
     name: 'Smt. Anupama Shukla',
-    email: 'chemistry@dhawaninstitute.in',
+    email: 'anupama.shukla@dpacademy.edu.in',
     password: DEFAULT_PASSWORD,
     role: 'teacher',
     avatar: '/images/teachers/teacher-2.jpg',
@@ -126,7 +118,7 @@ export const portalUsers: PortalUser[] = [
   {
     id: 'USR010',
     name: 'Smt. Sunita Devi',
-    email: 'maths@dhawaninstitute.in',
+    email: 'sunita.devi@dpacademy.edu.in',
     password: DEFAULT_PASSWORD,
     role: 'teacher',
     avatar: '/images/teachers/teacher-6.jpg',
@@ -134,5 +126,5 @@ export const portalUsers: PortalUser[] = [
     status: 'Inactive',
     lastLogin: '2026-03-15',
     teacherId: 'TCH006',
-  },
+  },*/
 ];

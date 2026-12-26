@@ -1,7 +1,8 @@
 'use client';
 
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { createJSONStorage } from '@/lib/institute-storage';
 import { sentMessages as seed, messageTemplates as templatesSeed, type SentMessage, type MessageTemplate } from '@/data/messages';
 import { nextPrefixedId, todayISO } from '@/lib/ids';
 

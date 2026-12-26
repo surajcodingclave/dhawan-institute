@@ -1,5 +1,6 @@
 'use client';
 
+import '@/lib/fresh-start';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { portalUsers as seed, type PortalUser } from '@/data/portal-users';
@@ -39,6 +40,7 @@ export const useUsersStore = create<UsersState>()(
         );
         if (!found) return null;
         return {
+          instituteId: found.instituteId ?? (typeof window !== 'undefined' ? JSON.parse(localStorage.getItem('educlave-schools') || '{}').state?.schools?.find((centre: { adminUserId?: string; adminEmail?: string }) => centre.adminUserId === found.id || centre.adminEmail?.toLowerCase() === found.email.toLowerCase())?.id : undefined),
           id: found.id,
           name: found.name,
           email: found.email,
@@ -53,6 +55,11 @@ export const useUsersStore = create<UsersState>()(
       touchLogin: (id) =>
         set({ users: get().users.map((u) => (u.id === id ? { ...u, lastLogin: todayISO() } : u)) }),
     }),
-    { name: 'educlave-users-v2', storage: createJSONStorage(() => localStorage) }
+    {
+      name: 'educlave-users-v2',
+      storage: createJSONStorage(() => localStorage),
+      version: 2,
+      migrate: () => ({ users: seed }),
+    }
   )
 );

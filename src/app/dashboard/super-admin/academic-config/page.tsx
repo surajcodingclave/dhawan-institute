@@ -1,276 +1,72 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useAcademicStore } from '@/lib/stores/academic-store';
+import { useBatches } from '@/hooks/use-batches';
+import type { AcademicClass } from '@/data/academic-config';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { useAcademicStore } from '@/lib/stores/academic-store';
-import type { AcademicSubject } from '@/data/academic-config';
-import { Plus, BookOpen, Layers, GraduationCap } from 'lucide-react';
+import { Plus, BookOpen, GraduationCap, Pencil, X, Search } from 'lucide-react';
 
 export default function AcademicConfigPage() {
-  const classes = useAcademicStore((s) => s.classes);
-  const subjects = useAcademicStore((s) => s.subjects);
-  const grading = useAcademicStore((s) => s.grading);
+  const batches = useBatches();
+  const localBatches = useAcademicStore((s) => s.classes);
   const addClass = useAcademicStore((s) => s.addClass);
-  const addSubject = useAcademicStore((s) => s.addSubject);
-
-  const [classOpen, setClassOpen] = useState(false);
-  const [subjectOpen, setSubjectOpen] = useState(false);
-  const [className, setClassName] = useState('');
-  const [classNumber, setClassNumber] = useState('');
-  const [classSections, setClassSections] = useState('A, B');
-  const [subjectName, setSubjectName] = useState('');
-  const [subjectCode, setSubjectCode] = useState('');
-  const [subjectType, setSubjectType] = useState<AcademicSubject['type']>('Core');
-  const [subjectClasses, setSubjectClasses] = useState('1-12');
-
-  const uniqueSections = useMemo(() => {
-    const set = new Set<string>();
-    classes.forEach((c) => c.sections.forEach((s) => set.add(s)));
-    return Array.from(set).sort();
-  }, [classes]);
-
-  const handleAddClass = () => {
-    const num = Number(classNumber);
-    if (!className.trim() || !num) {
-      toast.error('Class name and number are required.');
-      return;
-    }
-    const sections = classSections
-      .split(',')
-      .map((s) => s.trim().toUpperCase())
-      .filter(Boolean);
-    addClass({
-      name: className.trim(),
-      classNumber: num,
-      sections: sections.length ? sections : ['A'],
-    });
-    toast.success(`Added ${className.trim()}`);
-    setClassOpen(false);
-    setClassName('');
-    setClassNumber('');
-    setClassSections('A, B');
+  const updateClass = useAcademicStore((s) => s.updateClass);
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<AcademicClass | null>(null);
+  const [name, setName] = useState('');
+  const [number, setNumber] = useState('');
+  const [fee, setFee] = useState('');
+  const [sections, setSections] = useState('A');
+  const [subjects, setSubjects] = useState<string[]>([]);
+  const [subjectInput, setSubjectInput] = useState('');
+  const [search, setSearch] = useState('');
+  const parseSubjects = (values: string[]) => [...new Map(values.map((value) => value.trim()).filter(Boolean).map((value) => [value.toLowerCase(), value])).values()];
+  const addSubjects = () => { setSubjects(parseSubjects([...subjects, ...subjectInput.split(',')])); setSubjectInput(''); };
+  const openForm = (batch?: AcademicClass) => {
+    setEditing(batch || null); setName(batch?.name || '');
+    setFee(batch?.fee === undefined ? '' : String(batch.fee));
+    setNumber(String(batch?.classNumber || Math.max(0, ...batches.map((b) => b.classNumber)) + 1));
+    setSections(batch?.sections.join(', ') || 'A'); setSubjects(batch?.subjects || []); setSubjectInput(''); setOpen(true);
   };
-
-  const handleAddSubject = () => {
-    if (!subjectName.trim() || !subjectCode.trim()) {
-      toast.error('Subject name and code are required.');
-      return;
-    }
-    addSubject({
-      name: subjectName.trim(),
-      code: subjectCode.trim().toUpperCase(),
-      type: subjectType,
-      classes: subjectClasses.trim() || '1-12',
-    });
-    toast.success(`Added ${subjectName.trim()}`);
-    setSubjectOpen(false);
-    setSubjectName('');
-    setSubjectCode('');
-    setSubjectType('Core');
-    setSubjectClasses('1-12');
+  const save = () => {
+    const batchNumber = Number(number);
+    const batchFee = Number(fee);
+    if (!fee.trim() || !Number.isFinite(batchFee) || batchFee < 0 || !/^\d+(\.\d{1,2})?$/.test(fee)) { toast.error('Enter a non-negative batch fee in INR, with up to two decimal places.'); return; }
+    const allSubjects = parseSubjects([...subjects, ...subjectInput.split(',')]);
+    const sectionList = [...new Set(sections.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean))];
+    if (!name.trim() || !Number.isInteger(batchNumber) || batchNumber < 1 || !sectionList.length || !allSubjects.length) { toast.error('Enter a batch name, positive number, section and at least one subject.'); return; }
+    if (batches.some((b) => (!editing || b.classNumber !== editing.classNumber) && (b.classNumber === batchNumber || b.name.toLowerCase() === name.trim().toLowerCase()))) { toast.error('A batch with this name or number already exists.'); return; }
+    const patch = { name: name.trim(), classNumber: batchNumber, sections: sectionList, subjects: allSubjects, fee: batchFee };
+    if (editing) {
+      const owned = localBatches.find((b) => b.id === editing.id && b.classNumber === editing.classNumber);
+      if (!owned) { toast.error('Shared batches must be edited by Super Admin.'); return; }
+      updateClass(owned.id, patch);
+    } else addClass(patch);
+    setOpen(false); toast.success(editing ? 'Batch updated' : 'Batch and subjects created');
   };
-
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Academic Configuration</h1>
-        <p className="text-muted-foreground">Manage classes, sections, subjects, and grading</p>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <GraduationCap className="h-5 w-5" />
-              Classes
-            </CardTitle>
-            <Button
-              size="sm"
-              onClick={() => {
-                setClassName(`Class ${classes.length + 1}`);
-                setClassNumber(String(classes.length + 1));
-                setClassOpen(true);
-              }}
-            >
-              <Plus className="h-3.5 w-3.5 mr-1" />
-              Add Class
-            </Button>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap gap-2">
-              {classes.map((cls) => (
-                <Badge key={cls.id} variant="secondary" className="px-4 py-2 text-sm font-medium bg-blue-50 text-blue-700">
-                  {cls.name}
-                </Badge>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Layers className="h-5 w-5" />
-              Sections
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap gap-2">
-              {uniqueSections.map((section) => (
-                <Badge key={section} variant="secondary" className="px-4 py-2 text-sm font-medium bg-green-50 text-green-700">
-                  Section {section}
-                </Badge>
-              ))}
-            </div>
-            <p className="text-xs text-muted-foreground mt-3">
-              Sections listed from configured classes. Section C is typically used for Classes 6-10.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-lg flex items-center gap-2">
-            <BookOpen className="h-5 w-5" />
-            Subjects
-          </CardTitle>
-          <Button size="sm" onClick={() => setSubjectOpen(true)}>
-            <Plus className="h-3.5 w-3.5 mr-1" />
-            Add Subject
-          </Button>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Subject Name</TableHead>
-                <TableHead>Code</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Classes</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {subjects.map((subject) => (
-                <TableRow key={subject.id}>
-                  <TableCell className="font-medium">{subject.name}</TableCell>
-                  <TableCell className="text-muted-foreground">{subject.code}</TableCell>
-                  <TableCell>
-                    <Badge variant="secondary" className={subject.type === 'Core' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'}>
-                      {subject.type}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">{subject.classes}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">CBSE Grading Scale</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Grade</TableHead>
-                <TableHead>Marks Range</TableHead>
-                <TableHead>Grade Point</TableHead>
-                <TableHead>Remark</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {grading.map((grade) => (
-                <TableRow key={grade.id}>
-                  <TableCell>
-                    <Badge variant="secondary" className="font-bold">{grade.grade}</Badge>
-                  </TableCell>
-                  <TableCell className="font-medium">{grade.range}</TableCell>
-                  <TableCell>{grade.gp}</TableCell>
-                  <TableCell className="text-muted-foreground">{grade.remark}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-
-      <Dialog open={classOpen} onOpenChange={setClassOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Add Class</DialogTitle>
-            <DialogDescription>Create a class with section codes.</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-3 py-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="cls-name">Class Name</Label>
-              <Input id="cls-name" value={className} onChange={(e) => setClassName(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="cls-num">Class Number</Label>
-              <Input id="cls-num" type="number" value={classNumber} onChange={(e) => setClassNumber(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="cls-sec">Sections (comma-separated)</Label>
-              <Input id="cls-sec" value={classSections} onChange={(e) => setClassSections(e.target.value)} />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setClassOpen(false)}>Cancel</Button>
-            <Button onClick={handleAddClass}>Add Class</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={subjectOpen} onOpenChange={setSubjectOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Add Subject</DialogTitle>
-            <DialogDescription>Set subject code, type, and class range.</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-3 py-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="sub-name">Subject Name</Label>
-              <Input id="sub-name" value={subjectName} onChange={(e) => setSubjectName(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="sub-code">Code</Label>
-              <Input id="sub-code" value={subjectCode} onChange={(e) => setSubjectCode(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Type</Label>
-              <Select value={subjectType} onValueChange={(v) => v && setSubjectType(v as AcademicSubject['type'])}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Core">Core</SelectItem>
-                  <SelectItem value="Elective">Elective</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="sub-classes">Classes</Label>
-              <Input id="sub-classes" value={subjectClasses} onChange={(e) => setSubjectClasses(e.target.value)} placeholder="e.g. 1-12" />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setSubjectOpen(false)}>Cancel</Button>
-            <Button onClick={handleAddSubject}>Add Subject</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
+  const visible = batches.filter((b) => `${b.name} ${(b.subjects || []).join(' ')}`.toLowerCase().includes(search.toLowerCase()));
+  return <div className="space-y-6">
+    <header className="flex flex-wrap justify-between items-center gap-4 rounded-2xl bg-gradient-to-r from-blue-950 to-indigo-800 p-6 text-white"><div><p className="text-xs uppercase tracking-widest text-indigo-200">Academic Configuration</p><h1 className="mt-2 text-2xl font-bold">Batches & Subjects</h1><p className="mt-2 text-indigo-100">Define exactly what students will study in each batch.</p></div><Button onClick={() => openForm()}><Plus className="mr-2 h-4 w-4" />Add Batch</Button></header>
+    <div className="relative max-w-md"><Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" /><Input aria-label="Search batches and subjects" className="pl-10" placeholder="Search batch or subject…" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{visible.map((batch) => {
+      const owned = localBatches.some((b) => b.id === batch.id && b.classNumber === batch.classNumber);
+      return <Card key={`${batch.id}:${batch.classNumber}`} className="rounded-2xl border-t-4 border-t-indigo-500 hover:shadow-md transition-shadow"><CardHeader><div className="flex items-center justify-between gap-2"><CardTitle className="flex gap-2 items-center text-lg"><GraduationCap className="h-5 w-5 text-indigo-600" />{batch.name}</CardTitle>{owned && <Button variant="ghost" size="sm" aria-label={`Edit ${batch.name}`} onClick={() => openForm(batch)}><Pencil className="h-4 w-4" /></Button>}</div><p className="text-xs text-slate-500">Batch #{batch.classNumber} · Sections: {batch.sections.join(', ')}{!owned ? ' · Shared by Super Admin' : ''}</p></CardHeader><CardContent><div className="mb-4 rounded-lg bg-emerald-50 px-3 py-2"><p className="text-xs text-emerald-700">Total Batch Fee</p><p className="text-lg font-semibold text-emerald-800">{batch.fee === undefined ? 'Not configured' : new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(batch.fee)}</p></div><p className="mb-3 flex items-center gap-2 text-sm font-medium"><BookOpen className="h-4 w-4 text-indigo-600" />Subjects taught</p><div className="flex flex-wrap gap-2">{batch.subjects?.length ? batch.subjects.map((subject) => <Badge key={subject} variant="secondary" className="bg-indigo-50 text-indigo-700">{subject}</Badge>) : <p className="text-sm text-slate-500">Subjects have not been configured for this batch.</p>}</div></CardContent></Card>;
+    })}</div>
+    {!visible.length && <div className="rounded-2xl border border-dashed p-10 text-center text-slate-500"><GraduationCap className="mx-auto mb-3 h-10 w-10 text-indigo-300" /><p>{batches.length ? 'No matching batches.' : 'Create your first batch and add the subjects it will cover.'}</p><Button className="mt-4" variant="outline" onClick={() => batches.length ? setSearch('') : openForm()}>{batches.length ? 'Clear search' : 'Add Batch'}</Button></div>}
+    <Dialog open={open} onOpenChange={setOpen}><DialogContent className="sm:max-w-xl max-h-[90dvh] overflow-y-auto"><DialogHeader><DialogTitle>{editing ? 'Edit Batch' : 'Create Batch'}</DialogTitle><DialogDescription>Add the batch details and select the subjects taught in this batch.</DialogDescription></DialogHeader>
+      <form id="batch-form" onSubmit={(e) => { e.preventDefault(); save(); }} className="space-y-4">
+        <div className="rounded-xl border border-emerald-100 bg-emerald-50/50 p-4"><Label htmlFor="batch-fee">Total Batch Fee (INR)</Label><Input id="batch-fee" required type="number" min="0" step="0.01" placeholder="e.g. 45000" value={fee} onChange={(e) => setFee(e.target.value)} /><p className="mt-2 text-xs text-slate-500">Enter the total fee for this batch. Enter 0 for a free batch.</p></div>
+        <div><Label htmlFor="batch-name">Batch name</Label><Input id="batch-name" autoFocus required placeholder="e.g. Tejasya or Vedash" value={name} onChange={(e) => setName(e.target.value)} /></div>
+        <div className="grid grid-cols-2 gap-3"><div><Label htmlFor="batch-number">Batch number</Label><Input id="batch-number" type="number" min="1" step="1" required disabled={!!editing} value={number} onChange={(e) => setNumber(e.target.value)} /></div><div><Label htmlFor="batch-sections">Sections</Label><Input id="batch-sections" required placeholder="A, B" value={sections} onChange={(e) => setSections(e.target.value)} /></div></div>
+        <section className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-4 space-y-3"><Label htmlFor="batch-subject">Subjects for this batch</Label><div className="flex gap-2"><Input id="batch-subject" placeholder="Type a subject and press Enter" value={subjectInput} onChange={(e) => setSubjectInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSubjects(); } }} /><Button type="button" variant="outline" disabled={!subjectInput.trim()} onClick={addSubjects}>Add</Button></div><div className="flex flex-wrap gap-2">{['Physics', 'Chemistry', 'Mathematics'].map((subject) => <Button key={subject} type="button" size="sm" variant={subjects.some((s) => s.toLowerCase() === subject.toLowerCase()) ? 'default' : 'outline'} aria-pressed={subjects.some((s) => s.toLowerCase() === subject.toLowerCase())} onClick={() => setSubjects(subjects.some((s) => s.toLowerCase() === subject.toLowerCase()) ? subjects.filter((s) => s.toLowerCase() !== subject.toLowerCase()) : [...subjects, subject])}>{subject}</Button>)}</div><div className="flex flex-wrap gap-2" aria-live="polite">{subjects.map((subject) => <span key={subject} className="inline-flex items-center gap-2 rounded-full border bg-white px-3 py-1 text-sm">{subject}<button type="button" aria-label={`Remove ${subject}`} onClick={() => setSubjects(subjects.filter((s) => s !== subject))}><X className="h-3 w-3" /></button></span>)}</div><p className="text-xs text-slate-500">Add custom subjects individually or separate multiple names with commas. Choose at least one subject.</p></section>
+      </form><DialogFooter><Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" form="batch-form">{editing ? 'Save Changes' : 'Create Batch'}</Button></DialogFooter>
+    </DialogContent></Dialog>
+  </div>;
 }

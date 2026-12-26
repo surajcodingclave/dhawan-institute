@@ -1,7 +1,8 @@
 'use client';
 
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { createJSONStorage } from '@/lib/institute-storage';
 import { periods as periodSeed, classTimetable as timetableSeed, type Period, type ClassTimetable, type TimetableSlot } from '@/data/timetable';
 
 interface TimetableState {

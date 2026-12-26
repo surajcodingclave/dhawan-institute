@@ -13,13 +13,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { StatCard } from '@/components/dashboard/stat-card';
 import { useStudentsStore } from '@/lib/stores/students-store';
+import { useUsersStore } from '@/lib/stores/users-store';
+import { useFamiliesStore } from '@/lib/stores/families-store';
+import { useAuthStore } from '@/lib/store';
+import { useBatches } from '@/hooks/use-batches';
 import { downloadCsv } from '@/lib/export';
 import { todayISO } from '@/lib/ids';
 import { getSiblings, getSiblingOrderLabel, getSiblingDiscountPercent } from '@/data/families';
 import type { Student } from '@/data/students';
-import { Users, UserCheck, UserPlus, Search, Download, Eye, Pencil, Trash2 } from 'lucide-react';
+import { Users, UserCheck, UserPlus, Search, Download, Eye, Pencil, Trash2, ArrowUpDown, ChevronLeft, ChevronRight, X } from 'lucide-react';
 
 type StudentForm = {
+  studentPassword: string;
+  parentEmail: string;
+  parentPassword: string;
   firstName: string;
   lastName: string;
   formClass: string;
@@ -38,6 +45,7 @@ type StudentForm = {
 };
 
 const emptyForm: StudentForm = {
+  studentPassword: '', parentEmail: '', parentPassword: '',
   firstName: '',
   lastName: '',
   formClass: '',
@@ -61,6 +69,7 @@ function splitName(name: string) {
 }
 
 export default function StudentsPage() {
+  const batches = useBatches();
   const students = useStudentsStore((s) => s.students);
   const addStudent = useStudentsStore((s) => s.addStudent);
   const updateStudent = useStudentsStore((s) => s.updateStudent);
@@ -69,24 +78,38 @@ export default function StudentsPage() {
   const [search, setSearch] = useState('');
   const [classFilter, setClassFilter] = useState('all');
   const [sectionFilter, setSectionFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [sort, setSort] = useState<{ key: 'name' | 'class' | 'rollNo'; ascending: boolean }>({ key: 'name', ascending: true });
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const changeSort = (key: typeof sort.key) => { setSort((previous) => ({ key, ascending: previous.key === key ? !previous.ascending : true })); setPage(1); };
+  const clearFilters = () => { setSearch(''); setClassFilter('all'); setSectionFilter('all'); setStatusFilter('all'); setPage(1); };
 
   const [viewStudent, setViewStudent] = useState<Student | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Student | null>(null);
   const [deleting, setDeleting] = useState<Student | null>(null);
   const [form, setForm] = useState<StudentForm>(emptyForm);
+  const selectedBatch = batches.find((batch) => String(batch.classNumber) === form.formClass);
+  const batchName = (number: number) => batches.find((batch) => batch.classNumber === number)?.name ?? `Batch ${number}`;
 
   const filtered = useMemo(() => {
     return students.filter((s) => {
       const matchesSearch =
         s.name.toLowerCase().includes(search.toLowerCase()) ||
         s.fatherName.toLowerCase().includes(search.toLowerCase()) ||
-        s.phone.includes(search);
+        s.phone.includes(search) || s.id.toLowerCase().includes(search.toLowerCase()) || s.email.toLowerCase().includes(search.toLowerCase());
       const matchesClass = classFilter === 'all' || s.class === Number(classFilter);
       const matchesSection = sectionFilter === 'all' || s.section === sectionFilter;
-      return matchesSearch && matchesClass && matchesSection;
+      return matchesSearch && matchesClass && matchesSection && (statusFilter === 'all' || s.status === statusFilter);
+    }).sort((a, b) => {
+      const comparison = sort.key === 'name' ? a.name.localeCompare(b.name) : a[sort.key] - b[sort.key];
+      return sort.ascending ? comparison : -comparison;
     });
-  }, [students, search, classFilter, sectionFilter]);
+  }, [students, search, classFilter, sectionFilter, statusFilter, sort]);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const pageStudents = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   const boys = students.filter((s) => s.gender === 'Male').length;
   const girls = students.filter((s) => s.gender === 'Female').length;
@@ -112,6 +135,7 @@ export default function StudentsPage() {
     const { firstName, lastName } = splitName(student.name);
     setEditing(student);
     setForm({
+      studentPassword: '', parentEmail: '', parentPassword: '',
       firstName,
       lastName,
       formClass: String(student.class),
@@ -142,10 +166,27 @@ export default function StudentsPage() {
   const handleSave = () => {
     const name = `${form.firstName.trim()} ${form.lastName.trim()}`.trim();
     if (!name || !form.formFather.trim() || !form.formMother.trim() || !form.formClass || !form.formSection) {
-      toast.error('Name, parents, class, and section are required.');
+      toast.error('Name, parents, batch, and section are required.');
       return;
     }
+    const accountStore = useUsersStore.getState();
+    const instituteId = useAuthStore.getState().user?.instituteId;
+    const studentEmail = form.formEmail.trim().toLowerCase();
+    const parentEmail = form.parentEmail.trim().toLowerCase();
+    const parentAccount = accountStore.users.find((u) => u.email.toLowerCase() === parentEmail);
+    if (!editing) {
+      if (!instituteId) { toast.error('Your admin account must be linked to an institute.'); return; }
+      if (![studentEmail, parentEmail].every((email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) || studentEmail === parentEmail) { toast.error('Enter separate valid student and parent email addresses.'); return; }
+      if (form.studentPassword.length < 6 || form.parentPassword.length < 6) { toast.error('Both portal passwords must contain at least 6 characters.'); return; }
+      if (accountStore.users.some((u) => u.email.toLowerCase() === studentEmail)) { toast.error('Student email is already registered.'); return; }
+      if (parentAccount && (parentAccount.role !== 'parent' || parentAccount.instituteId !== instituteId || parentAccount.password !== form.parentPassword || !parentAccount.familyId || parentAccount.status !== 'Active')) { toast.error('Parent email is already registered. Use the existing active parent’s credentials in this institute, or a new email.'); return; }
+      if (parentAccount && !useFamiliesStore.getState().families.some((f) => f.id === parentAccount.familyId && f.status === 'active')) { toast.error('The parent’s family record must be active.'); return; }
+    } else {
+      const linkedAccount = accountStore.users.find((u) => u.role === 'student' && u.studentId === editing.id && u.instituteId === instituteId);
+      if (linkedAccount && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(studentEmail) || accountStore.users.some((u) => u.id !== linkedAccount.id && u.email.toLowerCase() === studentEmail))) { toast.error('Enter a valid, unused student login email.'); return; }
+    }
     const classNum = Number(form.formClass);
+    if (!selectedBatch || !selectedBatch.sections.includes(form.formSection)) { toast.error('Select an existing batch and one of its configured sections.'); return; }
     const gender = form.formGender === 'Female' ? 'Female' : 'Male';
     const category = (['General', 'SC', 'ST', 'OBC', 'EWS'].includes(form.formCategory)
       ? form.formCategory
@@ -174,10 +215,16 @@ export default function StudentsPage() {
     };
     if (editing) {
       updateStudent(editing.id, payload);
+      const linked = accountStore.users.find((u) => u.role === 'student' && u.studentId === editing.id && u.instituteId === instituteId);
+      if (linked) accountStore.updateUser(linked.id, { name, email: studentEmail });
       toast.success(`Updated ${name}`);
     } else {
-      addStudent(payload);
-      toast.success(`Added ${name}`);
+      const family = parentAccount ? useFamiliesStore.getState().families.find((f) => f.id === parentAccount.familyId)! : useFamiliesStore.getState().addFamily({ fatherName: payload.fatherName, motherName: payload.motherName, phone: payload.phone, email: parentEmail, address: payload.address, primaryContact: payload.fatherName, status: 'active', linkedSince: todayISO() });
+      const siblingOrder = students.filter((s) => s.familyId === family.id).reduce((max, s) => Math.max(max, s.siblingOrder), 0) + 1;
+      const student = addStudent({ ...payload, email: studentEmail, familyId: family.id, siblingOrder });
+      accountStore.addUser({ name, email: studentEmail, password: form.studentPassword, role: 'student', instituteId, studentId: student.id, familyId: family.id, avatar: '/images/avatars/student.png' });
+      if (!parentAccount) accountStore.addUser({ name: payload.fatherName, email: parentEmail, password: form.parentPassword, role: 'parent', instituteId, familyId: family.id, avatar: '/images/avatars/parent.png' });
+      toast.success(`Added ${name}. Student and parent portal logins are ready.`);
     }
     setFormOpen(false);
     setEditing(null);
@@ -201,13 +248,13 @@ export default function StudentsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap gap-4 items-center justify-between rounded-2xl bg-gradient-to-r from-slate-950 via-blue-950 to-indigo-900 p-6 text-white shadow-lg">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Students</h1>
-          <p className="text-muted-foreground">Manage student records and information</p>
+          <p className="mt-1 text-blue-200">Your student directory. Find, organise and manage every profile.</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={handleExport}>
+          <Button variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white" disabled={!filtered.length} onClick={handleExport}>
             <Download className="mr-2 h-4 w-4" />
             Export
           </Button>
@@ -239,7 +286,7 @@ export default function StudentsPage() {
         <StatCard title="New This Session" value={newThisSession} change="This session" changeType="positive" icon={UserPlus} iconColor="text-green-600" iconBg="bg-green-100" />
       </div>
 
-      <Card>
+      <Card className="overflow-hidden rounded-2xl border-slate-200 shadow-sm">
         <CardHeader>
           <div className="flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
             <CardTitle className="text-base">Student Records</CardTitle>
@@ -247,45 +294,45 @@ export default function StudentsPage() {
               <div className="relative">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Search by name, father, phone..."
+                  aria-label="Search students"
+                  placeholder="Name, ID, email or phone…"
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                   className="pl-9 w-[240px]"
                 />
               </div>
-              <Select value={classFilter} onValueChange={(v) => v && setClassFilter(v)}>
+              <Select value={classFilter} onValueChange={(v) => { if (v) { setClassFilter(v); setPage(1); } }}>
                 <SelectTrigger className="w-[130px]">
-                  <SelectValue placeholder="All Classes" />
+                  <SelectValue placeholder="All Batches" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Classes</SelectItem>
-                  {Array.from({ length: 12 }, (_, i) => i + 1).map((c) => (
-                    <SelectItem key={c} value={String(c)}>Class {c}</SelectItem>
+                  <SelectItem value="all">All Batches</SelectItem>
+                  {batches.map((batch) => (
+                    <SelectItem key={batch.id} value={String(batch.classNumber)}>{batch.name}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              <Select value={sectionFilter} onValueChange={(v) => v && setSectionFilter(v)}>
+              <Select value={sectionFilter} onValueChange={(v) => { if (v) { setSectionFilter(v); setPage(1); } }}>
                 <SelectTrigger className="w-[130px]">
                   <SelectValue placeholder="All Sections" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Sections</SelectItem>
-                  <SelectItem value="A">Section A</SelectItem>
-                  <SelectItem value="B">Section B</SelectItem>
-                  <SelectItem value="C">Section C</SelectItem>
+                  {[...new Set(batches.filter((batch) => classFilter === 'all' || batch.classNumber === Number(classFilter)).flatMap((batch) => batch.sections))].map((section) => <SelectItem key={section} value={section}>Section {section}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
           </div>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div className="flex gap-1 rounded-xl bg-slate-100 p-1">{['all', 'active', 'inactive'].map((status) => <button key={status} aria-pressed={statusFilter === status} onClick={() => { setStatusFilter(status); setPage(1); }} className={`rounded-lg px-3 py-2 text-xs font-semibold capitalize transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 ${statusFilter === status ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500 hover:bg-white/60'}`}>{status === 'all' ? 'All students' : status}</button>)}</div>{(search || classFilter !== 'all' || sectionFilter !== 'all' || statusFilter !== 'all') && <Button size="sm" variant="ghost" onClick={clearFilters}><X className="mr-1 h-3 w-3" />Clear filters</Button>}</div>
+          <div className="rounded-xl border overflow-hidden">
             <Table>
-              <TableHeader>
+              <TableHeader className="bg-slate-50 [&_th]:text-slate-600">
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Class-Section</TableHead>
-                  <TableHead>Roll No</TableHead>
+                  <TableHead aria-sort={sort.key === 'name' ? sort.ascending ? 'ascending' : 'descending' : 'none'}><button onClick={() => changeSort('name')} className="flex items-center gap-2 py-3">Student<ArrowUpDown className="h-3 w-3" /></button></TableHead>
+                  <TableHead aria-sort={sort.key === 'class' ? sort.ascending ? 'ascending' : 'descending' : 'none'}><button onClick={() => changeSort('class')} className="flex items-center gap-2 py-3">Batch / Section<ArrowUpDown className="h-3 w-3" /></button></TableHead>
+                  <TableHead aria-sort={sort.key === 'rollNo' ? sort.ascending ? 'ascending' : 'descending' : 'none'}><button onClick={() => changeSort('rollNo')} className="flex items-center gap-2 py-3">Roll No<ArrowUpDown className="h-3 w-3" /></button></TableHead>
                   <TableHead>Father&apos;s Name</TableHead>
                   <TableHead>Phone</TableHead>
                   <TableHead>Category</TableHead>
@@ -294,10 +341,10 @@ export default function StudentsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filtered.map((s) => (
-                  <TableRow key={s.id}>
-                    <TableCell className="font-medium">{s.name}</TableCell>
-                    <TableCell>{s.class}-{s.section}</TableCell>
+                {pageStudents.map((s) => (
+                  <TableRow key={s.id} className="transition-colors hover:bg-blue-50/60">
+                    <TableCell><button onClick={() => setViewStudent(s)} className="flex items-center gap-3 text-left rounded-lg focus-visible:outline-2 focus-visible:outline-blue-600"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 font-semibold text-indigo-700">{getInitials(s.name)}</span><span><span className="block font-semibold text-slate-900 hover:text-blue-700">{s.name}</span><span className="text-xs text-slate-500">{s.id} · {s.email || 'No email added'}</span></span></button></TableCell>
+                    <TableCell>{batchName(s.class)} · {s.section}</TableCell>
                     <TableCell>{s.rollNo}</TableCell>
                     <TableCell>{s.fatherName}</TableCell>
                     <TableCell>{s.phone}</TableCell>
@@ -313,13 +360,13 @@ export default function StudentsPage() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="sm" onClick={() => setViewStudent(s)}>
+                        <Button aria-label={`View ${s.name}`} title="View profile" variant="ghost" size="sm" onClick={() => setViewStudent(s)}>
                           <Eye className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="sm" onClick={() => openEdit(s)}>
+                        <Button aria-label={`Edit ${s.name}`} title="Edit student" variant="ghost" size="sm" onClick={() => openEdit(s)}>
                           <Pencil className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="sm" onClick={() => setDeleting(s)}>
+                        <Button aria-label={`Delete ${s.name}`} title="Delete student" className="text-red-500 hover:bg-red-50 hover:text-red-700" variant="ghost" size="sm" onClick={() => setDeleting(s)}>
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
@@ -329,16 +376,14 @@ export default function StudentsPage() {
                 {filtered.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
-                      No students found matching your criteria.
+                      <Users className="mx-auto mb-3 h-9 w-9 text-blue-300" /><p className="font-medium text-slate-700">{students.length ? 'No matching students' : 'Build your student directory'}</p><p className="mt-1 mb-4 text-sm">{students.length ? 'Try another search or clear your filters.' : 'Add your first student to start managing records.'}</p><Button variant="outline" onClick={students.length ? clearFilters : openAdd}>{students.length ? 'Clear filters' : 'Add first student'}</Button>
                     </TableCell>
                   </TableRow>
                 )}
               </TableBody>
             </Table>
           </div>
-          <p className="text-xs text-muted-foreground mt-3">
-            Showing {filtered.length} of {students.length} students
-          </p>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500"><p aria-live="polite">Showing {filtered.length ? (currentPage - 1) * pageSize + 1 : 0}–{Math.min(currentPage * pageSize, filtered.length)} of {filtered.length} results · {students.length} students total</p><div className="flex items-center gap-2"><label htmlFor="students-page-size">Rows</label><select id="students-page-size" className="rounded-lg border bg-white p-2" value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }}>{[10, 25, 50].map((size) => <option key={size} value={size}>{size}</option>)}</select><Button variant="outline" size="sm" aria-label="Previous page" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}><ChevronLeft className="h-4 w-4" /></Button><span>Page {currentPage} of {totalPages}</span><Button variant="outline" size="sm" aria-label="Next page" disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)}><ChevronRight className="h-4 w-4" /></Button></div></div>
         </CardContent>
       </Card>
 
@@ -357,7 +402,7 @@ export default function StudentsPage() {
                 <div>
                   <p className="text-lg font-semibold">{viewStudent.name}</p>
                   <p className="text-sm text-muted-foreground">
-                    Class {viewStudent.class}-{viewStudent.section} | Roll No. {viewStudent.rollNo}
+                    {batchName(viewStudent.class)} · {viewStudent.section} | Roll No. {viewStudent.rollNo}
                   </p>
                   <Badge variant={viewStudent.status === 'active' ? 'default' : 'destructive'} className="mt-1">
                     {viewStudent.status === 'active' ? 'Active' : 'Inactive'}
@@ -418,7 +463,7 @@ export default function StudentsPage() {
                         <div>
                           <p className="font-medium">{sib.name}</p>
                           <p className="text-xs text-muted-foreground">
-                            Class {sib.class}-{sib.section} · {getSiblingOrderLabel(sib.siblingOrder)}
+                            {batchName(sib.class)} · {sib.section} · {getSiblingOrderLabel(sib.siblingOrder)}
                           </p>
                         </div>
                         {sib.siblingOrder > 1 && (
@@ -463,24 +508,23 @@ export default function StudentsPage() {
             </div>
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-1.5">
-                <Label>Class</Label>
-                <Select value={form.formClass} onValueChange={(v) => v && setForm((f) => ({ ...f, formClass: v }))}>
+                <Label>Batch</Label>
+                <Select disabled={!batches.length} value={form.formClass} onValueChange={(v) => v && setForm((f) => ({ ...f, formClass: v, formSection: '' }))}>
                   <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
                   <SelectContent>
-                    {Array.from({ length: 12 }, (_, i) => i + 1).map((c) => (
-                      <SelectItem key={c} value={String(c)}>Class {c}</SelectItem>
+                    {batches.map((batch) => (
+                      <SelectItem key={batch.id} value={String(batch.classNumber)}>{batch.name}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+                {!batches.length && <p className="text-xs text-amber-700">Create a batch in Academic Config before adding students.</p>}
               </div>
               <div className="space-y-1.5">
                 <Label>Section</Label>
-                <Select value={form.formSection} onValueChange={(v) => v && setForm((f) => ({ ...f, formSection: v }))}>
+                <Select disabled={!selectedBatch} value={form.formSection} onValueChange={(v) => v && setForm((f) => ({ ...f, formSection: v }))}>
                   <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="A">A</SelectItem>
-                    <SelectItem value="B">B</SelectItem>
-                    <SelectItem value="C">C</SelectItem>
+                    {selectedBatch?.sections.map((section) => <SelectItem key={section} value={section}>{section}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
@@ -528,8 +572,8 @@ export default function StudentsPage() {
                 <Input id="s-phone" placeholder="10-digit mobile" value={form.formPhone} onChange={(e) => setForm((f) => ({ ...f, formPhone: e.target.value }))} />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="s-email">Email Address</Label>
-                <Input id="s-email" type="email" placeholder="parent@email.com" value={form.formEmail} onChange={(e) => setForm((f) => ({ ...f, formEmail: e.target.value }))} />
+                <Label htmlFor="s-email">Student Login Email</Label>
+                <Input id="s-email" type="email" placeholder="student@gmail.com" value={form.formEmail} onChange={(e) => setForm((f) => ({ ...f, formEmail: e.target.value }))} />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -549,6 +593,7 @@ export default function StudentsPage() {
                 <Input id="s-religion" placeholder="Religion" value={form.formReligion} onChange={(e) => setForm((f) => ({ ...f, formReligion: e.target.value }))} />
               </div>
             </div>
+            {!editing && <section className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-4"><div><h3 className="font-semibold text-indigo-900">Student & Parent Portal Access</h3><p className="mt-1 text-xs text-slate-600">Use email addresses as login IDs and create passwords for this portal. Do not enter Gmail account passwords. Existing parents can use their current portal credentials to link siblings.</p></div><div className="space-y-1.5"><Label htmlFor="s-login-password">Student Portal Password</Label><Input id="s-login-password" type="password" autoComplete="new-password" placeholder="At least 6 characters" value={form.studentPassword} onChange={(e) => setForm({ ...form, studentPassword: e.target.value })} /></div><div className="space-y-1.5"><Label htmlFor="p-login-email">Parent Login Email</Label><Input id="p-login-email" type="email" placeholder="parent@gmail.com" value={form.parentEmail} onChange={(e) => setForm({ ...form, parentEmail: e.target.value })} /></div><div className="space-y-1.5"><Label htmlFor="p-login-password">Parent Portal Password</Label><Input id="p-login-password" type="password" autoComplete="new-password" placeholder="At least 6 characters" value={form.parentPassword} onChange={(e) => setForm({ ...form, parentPassword: e.target.value })} /></div></section>}
             <div className="space-y-1.5">
               <Label htmlFor="s-address">Address</Label>
               <Textarea id="s-address" placeholder="Full residential address" rows={2} value={form.formAddress} onChange={(e) => setForm((f) => ({ ...f, formAddress: e.target.value }))} />

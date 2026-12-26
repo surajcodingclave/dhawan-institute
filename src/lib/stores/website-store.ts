@@ -1,7 +1,8 @@
 'use client';
 
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { createJSONStorage } from '@/lib/institute-storage';
 import { defaultWebsiteContent, type WebsiteContent, type WebsiteNews, type WebsiteGalleryItem } from '@/data/website';
 import { nextPrefixedId } from '@/lib/ids';
 

@@ -43,20 +43,7 @@ import {
   HardDriveIcon, Wifi, TrendingUp,
 } from 'lucide-react';
 
-const monthlyActiveUsers = [
-  { month: 'Apr', users: 890 },
-  { month: 'May', users: 920 },
-  { month: 'Jun', users: 980 },
-  { month: 'Jul', users: 1050 },
-  { month: 'Aug', users: 1100 },
-  { month: 'Sep', users: 1150 },
-  { month: 'Oct', users: 1200 },
-  { month: 'Nov', users: 1180 },
-  { month: 'Dec', users: 1220 },
-  { month: 'Jan', users: 1250 },
-  { month: 'Feb', users: 1247 },
-  { month: 'Mar', users: 1300 },
-];
+const monthlyActiveUsers: {month:string;users:number}[] = [];
 
 const services = [
   { name: 'Database Server', status: 'Online', icon: Database, uptime: '99.99%' },

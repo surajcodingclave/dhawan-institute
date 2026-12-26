@@ -1,7 +1,8 @@
 'use client';
 
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { createJSONStorage } from '@/lib/institute-storage';
 import { books as bookSeed, issuedBooks as issueSeed, type Book, type IssuedBook } from '@/data/library';
 import { nextPrefixedId, todayISO } from '@/lib/ids';
 

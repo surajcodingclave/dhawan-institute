@@ -75,19 +75,9 @@ const activityColors: Record<string, string> = {
   staff: 'bg-cyan-500',
 };
 
-const upcomingEvents = [
-  { name: 'Annual Day Celebration', date: 'Apr 15, 2026', badge: 'Cultural', color: 'bg-blue-100 text-blue-700' },
-  { name: 'Parent-Teacher Meeting', date: 'Apr 20, 2026', badge: 'Meeting', color: 'bg-green-100 text-green-700' },
-  { name: 'Mid-Term Examinations', date: 'Apr 28, 2026', badge: 'Exam', color: 'bg-red-100 text-red-700' },
-  { name: 'Science Exhibition', date: 'May 05, 2026', badge: 'Event', color: 'bg-purple-100 text-purple-700' },
-  { name: 'Summer Break Begins', date: 'May 15, 2026', badge: 'Holiday', color: 'bg-amber-100 text-amber-700' },
-];
+const upcomingEvents: {name:string;date:string;badge:string;color:string}[] = [];
 
-const attendanceData = [
-  { name: 'Present', value: 94.2, color: '#10b981' },
-  { name: 'Absent', value: 4.4, color: '#ef4444' },
-  { name: 'Late', value: 1.4, color: '#f59e0b' },
-];
+const attendanceData: {name:string;value:number;color:string}[] = [];
 
 const quickActions = [
   {

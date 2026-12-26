@@ -17,6 +17,7 @@ export interface DaySchedule {
 }
 
 export interface ClassTimetable {
+  periods?: Period[];
   class: number;
   section: string;
   schedule: DaySchedule[];

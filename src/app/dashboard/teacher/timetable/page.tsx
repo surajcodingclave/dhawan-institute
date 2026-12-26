@@ -24,9 +24,10 @@ const subjectColors: Record<string, string> = {
 };
 
 export default function TeacherTimetablePage() {
-  const periods = useTimetableStore((s) => s.periods);
+  const sharedPeriods = useTimetableStore((s) => s.periods);
   const timetables = useTimetableStore((s) => s.timetables);
   const classTimetable = timetables[0];
+  const periods = classTimetable?.periods ?? sharedPeriods;
   const days = classTimetable?.schedule ?? [];
 
   return (

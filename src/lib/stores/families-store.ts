@@ -1,7 +1,8 @@
 'use client';
 
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { createJSONStorage } from '@/lib/institute-storage';
 import { families as seed, siblingDiscountPolicy, type Family, type SiblingDiscountTier } from '@/data/families';
 import { nextPrefixedId } from '@/lib/ids';
 

@@ -15,9 +15,13 @@ import { useTeachersStore } from '@/lib/stores/teachers-store';
 import { downloadCsv } from '@/lib/export';
 import { todayISO } from '@/lib/ids';
 import type { Teacher } from '@/data/teachers';
+import { useBatches } from '@/hooks/use-batches';
 import { Users, GraduationCap, UserMinus, UserPlus, Search, Download, Eye, Pencil, Trash2 } from 'lucide-react';
 
 type TeacherForm = {
+  batchNumbers: number[];
+  staffType: 'teacher' | 'staff';
+  status: 'active' | 'inactive';
   formName: string;
   formDesignation: string;
   formDept: string;
@@ -31,6 +35,7 @@ type TeacherForm = {
 };
 
 const emptyForm: TeacherForm = {
+  batchNumbers: [], staffType: 'teacher', status: 'active',
   formName: '',
   formDesignation: '',
   formDept: '',
@@ -44,6 +49,7 @@ const emptyForm: TeacherForm = {
 };
 
 export default function StaffPage() {
+  const batches = useBatches();
   const teachers = useTeachersStore((s) => s.teachers);
   const addTeacher = useTeachersStore((s) => s.addTeacher);
   const updateTeacher = useTeachersStore((s) => s.updateTeacher);
@@ -88,6 +94,7 @@ export default function StaffPage() {
   const openEdit = (teacher: Teacher) => {
     setEditing(teacher);
     setForm({
+      batchNumbers: teacher.batchNumbers || [], staffType: teacher.staffType || 'teacher', status: teacher.status || 'active',
       formName: teacher.name,
       formDesignation: teacher.designation,
       formDept: teacher.department,
@@ -112,6 +119,7 @@ export default function StaffPage() {
       ? form.formDesignation
       : 'TGT') as Teacher['designation'];
     const payload = {
+      batchNumbers: form.batchNumbers, staffType: form.staffType, status: form.status,
       name: form.formName.trim(),
       designation,
       department: form.formDept.trim(),
@@ -373,6 +381,8 @@ export default function StaffPage() {
               <Label htmlFor="t-subjects">Subjects (comma-separated)</Label>
               <Input id="t-subjects" placeholder="e.g. Mathematics, Applied Mathematics" value={form.formSubjects} onChange={(e) => setForm((f) => ({ ...f, formSubjects: e.target.value }))} />
             </div>
+            <div className="grid grid-cols-2 gap-3"><div><Label htmlFor="staff-type">Staff type</Label><select id="staff-type" className="w-full rounded-lg border p-2" value={form.staffType} onChange={(e) => setForm({ ...form, staffType: e.target.value as 'teacher' | 'staff' })}><option value="teacher">Teacher</option><option value="staff">Non-teaching staff</option></select></div><div><Label htmlFor="staff-status">Status</Label><select id="staff-status" className="w-full rounded-lg border p-2" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as 'active' | 'inactive' })}><option value="active">Active</option><option value="inactive">Inactive</option></select></div></div>
+            <fieldset className="rounded-xl border p-3"><legend className="px-1 text-sm font-medium">Assigned batches</legend><div className="flex flex-wrap gap-3">{batches.map((batch) => <label key={batch.id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.batchNumbers.includes(batch.classNumber)} onChange={(e) => setForm({ ...form, batchNumbers: e.target.checked ? [...form.batchNumbers, batch.classNumber] : form.batchNumbers.filter((number) => number !== batch.classNumber) })} />{batch.name}</label>)}{!batches.length && <p className="text-xs text-muted-foreground">Create batches in Batches & Subjects to assign staff.</p>}</div></fieldset>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="t-qual">Qualification</Label>

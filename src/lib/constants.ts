@@ -32,12 +32,6 @@ export const ROLE_COLORS: Record<string, string> = {
 };
 
 export const PORTAL_ACCOUNTS = [
-  { role: 'super-admin', email: 'admin@dhawaninstitute.in', password: 'Dhawan@2026', label: 'Institute Admin', icon: 'Shield', color: 'purple' },
-  { role: 'admin', email: 'director@dhawaninstitute.in', password: 'Dhawan@2026', label: 'Director / Admin', icon: 'Crown', color: 'blue' },
-  { role: 'teacher', email: 'faculty@dhawaninstitute.in', password: 'Dhawan@2026', label: 'Faculty', icon: 'GraduationCap', color: 'green' },
-  { role: 'accountant', email: 'accounts@dhawaninstitute.in', password: 'Dhawan@2026', label: 'Accounts', icon: 'Calculator', color: 'amber' },
-  { role: 'student', email: 'aspirant@dhawaninstitute.in', password: 'Dhawan@2026', label: 'Aspirant', icon: 'BookOpen', color: 'cyan' },
-  { role: 'parent', email: 'parent@dhawaninstitute.in', password: 'Dhawan@2026', label: 'Parent / Guardian', icon: 'Users', color: 'rose' },
-  { role: 'librarian', email: 'materials@dhawaninstitute.in', password: 'Dhawan@2026', label: 'Study Material', icon: 'Library', color: 'teal' },
+  { role: 'super-admin', email: 'superadmin@dhawaninstitute.com', password: '', label: 'Super Admin', icon: 'Shield', color: 'purple' },
 ];
 

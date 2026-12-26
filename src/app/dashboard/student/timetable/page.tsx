@@ -2,7 +2,9 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { useCurrentStudent } from '@/hooks/use-current-records';
+import { useAuthStore } from '@/lib/store';
+import { useStudentsStore } from '@/lib/stores/students-store';
+import { useBatches } from '@/hooks/use-batches';
 import { useTimetableStore } from '@/lib/stores/timetable-store';
 import { Clock, BookOpen } from 'lucide-react';
 
@@ -29,12 +31,14 @@ function getSubjectColor(subject: string) {
 }
 
 export default function StudentTimetablePage() {
-  const student = useCurrentStudent();
-  const periods = useTimetableStore((s) => s.periods);
+  const user = useAuthStore((s) => s.user);
+  const student = useStudentsStore((s) => s.students.find((item) => item.id === user?.studentId));
+  const batches = useBatches();
+  const sharedPeriods = useTimetableStore((s) => s.periods);
   const timetables = useTimetableStore((s) => s.timetables);
   const classTimetable =
-    timetables.find((t) => student && t.class === student.class && t.section === student.section) ??
-    timetables[0];
+    timetables.find((t) => student && t.class === student.class && t.section === student.section);
+  const periods = classTimetable?.periods ?? sharedPeriods;
   const today = new Date();
   const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const todayName = dayNames[today.getDay()];
@@ -44,7 +48,7 @@ export default function StudentTimetablePage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Weekly Timetable</h1>
         <p className="text-muted-foreground">
-          Class {classTimetable?.class}-{classTimetable?.section} Schedule
+          {batches.find((batch) => batch.classNumber === classTimetable?.class)?.name || 'Batch'} · {classTimetable?.section || 'No timetable configured'} Schedule
         </p>
       </div>
 

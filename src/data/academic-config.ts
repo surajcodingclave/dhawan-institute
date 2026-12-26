@@ -1,4 +1,7 @@
 export interface AcademicClass {
+  /** Total batch/course fee in INR. */
+  fee?: number;
+  subjects?: string[];
   id: string;
   name: string;
   classNumber: number;
