@@ -393,7 +393,7 @@ export default function StudentsPage() {
       </Card>
 
       <Dialog open={!!viewStudent} onOpenChange={(open) => { if (!open) setViewStudent(null); }}>
-        <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
+        <DialogContent className="w-[calc(100vw-1rem)] sm:max-w-4xl max-h-[92dvh] overflow-y-auto rounded-2xl p-0">
           <DialogHeader>
             <DialogTitle>Student Details</DialogTitle>
             <DialogDescription>Complete profile for {viewStudent?.name}</DialogDescription>
@@ -500,7 +500,7 @@ export default function StudentsPage() {
               {editing ? 'Update student record details.' : 'Fill in the details to register a new student.'}
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4">
+          <div className="grid gap-6 bg-slate-50/70 p-4 sm:p-6">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="s-fname">First Name</Label>
@@ -598,7 +598,7 @@ export default function StudentsPage() {
                 <Input id="s-religion" placeholder="Religion" value={form.formReligion} onChange={(e) => setForm((f) => ({ ...f, formReligion: e.target.value }))} />
               </div>
             </div>
-            {!editing && <section className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-4"><div><h3 className="font-semibold text-indigo-900">Student & Parent Portal Access</h3><p className="mt-1 text-xs text-slate-600">Use email addresses as login IDs and create passwords for this portal. Do not enter Gmail account passwords. Existing parents can use their current portal credentials to link siblings.</p></div><div className="space-y-1.5"><Label htmlFor="s-login-password">Student Portal Password</Label><Input id="s-login-password" type="password" autoComplete="new-password" placeholder="At least 6 characters" value={form.studentPassword} onChange={(e) => setForm({ ...form, studentPassword: e.target.value })} /></div><div className="space-y-1.5"><Label htmlFor="p-login-email">Parent Login Email</Label><Input id="p-login-email" type="email" placeholder="parent@gmail.com" value={form.parentEmail} onChange={(e) => setForm({ ...form, parentEmail: e.target.value })} /></div><div className="space-y-1.5"><Label htmlFor="p-login-password">Parent Portal Password</Label><Input id="p-login-password" type="password" autoComplete="new-password" placeholder="At least 6 characters" value={form.parentPassword} onChange={(e) => setForm({ ...form, parentPassword: e.target.value })} /></div></section>}
+            {!editing && <section className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-4"><div><h3 className="font-semibold text-indigo-900">Student & Parent Portal Access</h3><p className="mt-1 text-xs text-slate-600">Use email addresses as login IDs and create passwords for this portal. Passwords must contain at least 12 characters.</p></div><div className="grid gap-4 sm:grid-cols-2"><div className="space-y-1.5"><Label htmlFor="s-login-password">Student Portal Password</Label><Input id="s-login-password" type="password" autoComplete="new-password" placeholder="At least 12 characters" value={form.studentPassword} onChange={(e) => setForm({ ...form, studentPassword: e.target.value })} /></div><div className="space-y-1.5"><Label htmlFor="p-login-email">Parent Login Email</Label><Input id="p-login-email" type="email" placeholder="parent@gmail.com" value={form.parentEmail} onChange={(e) => setForm({ ...form, parentEmail: e.target.value })} /></div></div><div className="space-y-1.5"><Label htmlFor="p-login-password">Parent Portal Password</Label><Input id="p-login-password" type="password" autoComplete="new-password" placeholder="At least 12 characters" value={form.parentPassword} onChange={(e) => setForm({ ...form, parentPassword: e.target.value })} /></div></section>}
             <div className="space-y-1.5">
               <Label htmlFor="s-address">Address</Label>
               <Textarea id="s-address" placeholder="Full residential address" rows={2} value={form.formAddress} onChange={(e) => setForm((f) => ({ ...f, formAddress: e.target.value }))} />
