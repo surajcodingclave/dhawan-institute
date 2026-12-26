@@ -137,7 +137,6 @@ export default function FeesPage() {
                   <TableHead className="text-right">Paid</TableHead>
                   <TableHead className="text-right">Due</TableHead>
                   <TableHead className="text-center">Status</TableHead>
-                  <TableHead>Mode</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -153,8 +152,7 @@ export default function FeesPage() {
                     <TableCell className="text-right text-green-700">{formatINR(paid)}</TableCell>
                     <TableCell className="text-right font-semibold text-red-700">{formatINR(due)}</TableCell>
                     <TableCell className="text-center">{getStatusBadge(record?.status || (due > 0 ? 'Pending' : 'Paid'))}</TableCell>
-                    <TableCell>{record?.paymentMode || '—'}</TableCell>
-                    <TableCell className="text-right">{record && <Button size="sm" variant="outline" onClick={() => setViewRecord(record)}><Eye className="mr-1 h-3.5 w-3.5" />View</Button>}</TableCell>
+                    <TableCell className="text-right"><div className="flex justify-end gap-2">{due > 0 && <Button size="sm" onClick={() => { setCollectStudent(student.id); setCollectBatch(String(student.class)); setStudentSearch(student.name); setCollectAmount(String(due)); setShowCollectForm(true); }}><Receipt className="mr-1 h-3.5 w-3.5" />Pay</Button>}{record && <Button size="sm" variant="outline" onClick={() => setViewRecord(record)}><Eye className="mr-1 h-3.5 w-3.5" />View</Button>}</div></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
