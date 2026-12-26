@@ -46,6 +46,7 @@ export default function StudentTimetablePage() {
   const todayName = dayNames[today.getDay()];
   const batch = student ? batches.find((item) => item.classNumber === student.class && item.sections.includes(student.section)) : undefined;
   const [weekOffset, setWeekOffset] = useState(0);
+  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().slice(0, 10));
   const weekDates = useMemo(() => {
     const start = new Date();
     start.setHours(0, 0, 0, 0);
@@ -59,7 +60,7 @@ export default function StudentTimetablePage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Weekly Timetable</h1>
         <p className="text-muted-foreground">
-          {batches.find((batch) => batch.classNumber === classTimetable?.class)?.name || 'Batch'} · {classTimetable?.section || 'No timetable configured'} Schedule
+          {batch?.name || 'Batch'} Schedule
         </p>
       </div>
 
@@ -71,33 +72,13 @@ export default function StudentTimetablePage() {
           </div>
         </CardHeader>
         <CardContent><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
-          {weekDates.map((date) => { const day = dayNames[date.getDay()]; const slots = batchSchedule.filter((slot) => slot.days.some((value) => value.toLowerCase().startsWith(day.slice(0, 3).toLowerCase()))); return <div key={date.toISOString()} className={`rounded-xl border p-3 ${date.toDateString() === today.toDateString() ? 'border-indigo-400 bg-indigo-50' : 'bg-white'}`}><div className="mb-2 flex items-center justify-between"><div><p className="text-xs font-semibold text-muted-foreground">{day.slice(0, 3)}</p><p className="text-lg font-bold">{date.getDate()}</p></div>{date.toDateString() === today.toDateString() && <Badge className="text-[10px]">Today</Badge>}</div>{slots.length ? slots.map((slot, index) => <div key={`${slot.subject}-${index}`} className={`mb-2 rounded-lg border p-2 text-xs ${getSubjectColor(slot.subject)}`}><p className="font-semibold">{slot.subject}</p><p className="mt-1 flex items-center gap-1"><Clock className="h-3 w-3" />{slot.startTime} – {slot.endTime}</p><p className="mt-1 truncate text-[11px] opacity-75">{slot.teacherName ?? 'Teacher'}</p></div>) : <p className="py-4 text-center text-xs text-muted-foreground">No class</p>}</div> })}
+          {weekDates.map((date) => { const day = dayNames[date.getDay()]; const dateKey = date.toISOString().slice(0, 10); const slots = batchSchedule.filter((slot) => slot.days.some((value) => value.toLowerCase().startsWith(day.slice(0, 3).toLowerCase()))); return <button type="button" onClick={() => setSelectedDate(dateKey)} key={date.toISOString()} className={`rounded-xl border p-3 text-left ${selectedDate === dateKey ? 'border-indigo-500 bg-indigo-50 ring-2 ring-indigo-200' : 'bg-white'}`}><div className="mb-2 flex items-center justify-between"><div><p className="text-xs font-semibold text-muted-foreground">{day.slice(0, 3)}</p><p className="text-lg font-bold">{date.getDate()}</p></div>{date.toDateString() === today.toDateString() && <Badge className="text-[10px]">Today</Badge>}</div><p className="py-4 text-center text-xs text-muted-foreground">{slots.length ? `${slots.length} class${slots.length > 1 ? 'es' : ''}` : 'No class'}</p></button> })}
         </div></CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Clock className="h-4 w-4" />
-              Period Timings
-            </CardTitle>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-wrap gap-2">
-            {periods.map((p) => (
-              <Badge key={p.periodNo} variant="outline" className="text-xs">
-                P{p.periodNo}: {p.startTime} - {p.endTime}
-              </Badge>
-            ))}
-            <Badge variant="secondary" className="text-xs">Break: 10:00 - 10:20 AM</Badge>
-            <Badge variant="secondary" className="text-xs">Lunch: 12:20 - 12:50 PM</Badge>
-          </div>
-        </CardContent>
-      </Card>
+      <Card><CardHeader><CardTitle className="text-base">{new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</CardTitle></CardHeader><CardContent><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{batchSchedule.filter((slot) => slot.days.some((value) => value.toLowerCase().startsWith(dayNames[new Date(`${selectedDate}T00:00:00`).getDay()].slice(0, 3).toLowerCase()))).map((slot, index) => <div key={`${slot.subject}-${index}`} className={`rounded-xl border-l-4 p-4 ${getSubjectColor(slot.subject)}`}><p className="font-semibold">{slot.subject}</p><p className="mt-2 flex items-center gap-1 text-sm"><Clock className="h-4 w-4" />{slot.startTime} – {slot.endTime}</p><p className="mt-1 text-sm text-muted-foreground">{slot.teacherName ?? 'Teacher'}</p></div>)}</div></CardContent></Card>
 
-      <Card>
+      <Card className="hidden">
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <BookOpen className="h-4 w-4" />

@@ -129,7 +129,7 @@ export default function StudentDashboard() {
       <div className="rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-700 p-6 shadow-lg shadow-blue-500/20">
         <h1 className="text-2xl font-bold text-white">Welcome back, {firstName}!</h1>
         <p className="text-blue-100 mt-1">
-          {student ? `Class ${student.class}-${student.section} | Roll No. ${student.rollNo}` : 'Student'}
+          {student ? `${academicClasses.find((item) => item.classNumber === student.class && item.sections.includes(student.section))?.name ?? 'Batch'} | Roll No. ${student.rollNo}` : 'Student'}
         </p>
         <p className="text-blue-200 text-sm mt-1">{todayName}, {today.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
       </div>
