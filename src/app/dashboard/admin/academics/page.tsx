@@ -5,6 +5,8 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { StatCard } from '@/components/dashboard/stat-card';
 import { useExamsStore } from '@/lib/stores/exams-store';
+import { useBatches } from '@/hooks/use-batches';
+import { useStudentsStore } from '@/lib/stores/students-store';
 import { BookOpen, Trophy, TrendingUp, Award } from 'lucide-react';
 
 function getStatusBadge(status: string) {
@@ -23,6 +25,8 @@ function getStatusBadge(status: string) {
 export default function AcademicsPage() {
   const examTypes = useExamsStore((s) => s.examTypes);
   const results = useExamsStore((s) => s.results);
+  const batches = useBatches();
+  const students = useStudentsStore((s) => s.students);
 
   const classToppers = (() => {
     const topperMap = new Map<number, (typeof results)[0]>();
@@ -54,6 +58,11 @@ export default function AcademicsPage() {
         <StatCard title="Avg Marks" value={`${avgPercentage}%`} change="Across all classes" icon={TrendingUp} iconColor="text-purple-600" iconBg="bg-purple-100" />
         <StatCard title="Class Toppers" value={classToppers.length} change="Half Yearly / Pre-Board" icon={Award} iconColor="text-orange-600" iconBg="bg-orange-100" />
       </div>
+
+      <Card>
+        <CardHeader><CardTitle className="text-base">Configured Batches & Subjects</CardTitle></CardHeader>
+        <CardContent><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{batches.map((batch) => <div key={batch.id} className="rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-white p-4"><div className="flex items-center justify-between"><div><p className="text-xs uppercase tracking-wide text-indigo-600">Batch {batch.classNumber}</p><h3 className="font-semibold">{batch.name}</h3></div><Badge variant="secondary">{students.filter((student) => student.class === batch.classNumber).length} students</Badge></div><div className="mt-3 flex flex-wrap gap-1.5">{(batch.subjects || []).map((subject) => <Badge key={subject} className="bg-white text-indigo-700" variant="outline">{subject}</Badge>)}</div><p className="mt-3 text-xs text-slate-500">Sections: {batch.sections.join(', ')} · Fee: {batch.fee === undefined ? 'Not set' : `₹${batch.fee.toLocaleString('en-IN')}`}</p></div>)}{!batches.length && <p className="text-sm text-slate-500">No batches configured yet.</p>}</div></CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
