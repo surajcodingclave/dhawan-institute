@@ -2,11 +2,13 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/lib/store';
 import { useStudentsStore } from '@/lib/stores/students-store';
 import { useBatches } from '@/hooks/use-batches';
 import { useTimetableStore } from '@/lib/stores/timetable-store';
 import { Clock, BookOpen } from 'lucide-react';
+import { useMemo, useState } from 'react';
 
 const subjectColors: Record<string, string> = {
   Mathematics: 'bg-blue-50 border-blue-200 text-blue-900',
@@ -42,6 +44,15 @@ export default function StudentTimetablePage() {
   const today = new Date();
   const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const todayName = dayNames[today.getDay()];
+  const batch = student ? batches.find((item) => item.classNumber === student.class && item.sections.includes(student.section)) : undefined;
+  const [weekOffset, setWeekOffset] = useState(0);
+  const weekDates = useMemo(() => {
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - start.getDay() + weekOffset * 7);
+    return Array.from({ length: 7 }, (_, index) => { const date = new Date(start); date.setDate(start.getDate() + index); return date; });
+  }, [weekOffset]);
+  const batchSchedule = batch?.schedule ?? [];
 
   return (
     <div className="space-y-6">
@@ -51,6 +62,18 @@ export default function StudentTimetablePage() {
           {batches.find((batch) => batch.classNumber === classTimetable?.class)?.name || 'Batch'} · {classTimetable?.section || 'No timetable configured'} Schedule
         </p>
       </div>
+
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div><CardTitle className="text-base">Daily Batch Schedule</CardTitle><p className="text-sm text-muted-foreground">{batch?.name ?? 'Your batch'} · Select a week to view classes</p></div>
+            <div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => setWeekOffset((value) => value - 1)}>Previous week</Button><Button variant="outline" size="sm" onClick={() => setWeekOffset(0)}>This week</Button><Button variant="outline" size="sm" onClick={() => setWeekOffset((value) => value + 1)}>Next week</Button></div>
+          </div>
+        </CardHeader>
+        <CardContent><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+          {weekDates.map((date) => { const day = dayNames[date.getDay()]; const slots = batchSchedule.filter((slot) => slot.days.some((value) => value.toLowerCase().startsWith(day.slice(0, 3).toLowerCase()))); return <div key={date.toISOString()} className={`rounded-xl border p-3 ${date.toDateString() === today.toDateString() ? 'border-indigo-400 bg-indigo-50' : 'bg-white'}`}><div className="mb-2 flex items-center justify-between"><div><p className="text-xs font-semibold text-muted-foreground">{day.slice(0, 3)}</p><p className="text-lg font-bold">{date.getDate()}</p></div>{date.toDateString() === today.toDateString() && <Badge className="text-[10px]">Today</Badge>}</div>{slots.length ? slots.map((slot, index) => <div key={`${slot.subject}-${index}`} className={`mb-2 rounded-lg border p-2 text-xs ${getSubjectColor(slot.subject)}`}><p className="font-semibold">{slot.subject}</p><p className="mt-1 flex items-center gap-1"><Clock className="h-3 w-3" />{slot.startTime} – {slot.endTime}</p><p className="mt-1 truncate text-[11px] opacity-75">{slot.teacherName ?? 'Teacher'}</p></div>) : <p className="py-4 text-center text-xs text-muted-foreground">No class</p>}</div> })}
+        </div></CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
