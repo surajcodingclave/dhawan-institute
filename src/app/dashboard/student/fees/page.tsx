@@ -48,26 +48,11 @@ export default function StudentFeesPage() {
   const dueDate = record.dueDate || CURRENT_DUE_DATE;
   const paidPercentage = record.amount > 0 ? Math.round((record.paid / record.amount) * 1000) / 10 : 0;
 
-  const monthlyHistory = [
-    { month: 'April 2025', amount: monthlyFee, paid: monthlyFee, due: 0, status: 'Paid' as const, date: '2025-04-08', receipt: 'REC-2025-0401' },
-    { month: 'May 2025', amount: monthlyFee, paid: monthlyFee, due: 0, status: 'Paid' as const, date: '2025-05-07', receipt: 'REC-2025-0502' },
-    { month: 'June 2025', amount: monthlyFee, paid: monthlyFee, due: 0, status: 'Paid' as const, date: '2025-06-09', receipt: 'REC-2025-0603' },
-    { month: 'July 2025', amount: monthlyFee, paid: monthlyFee, due: 0, status: 'Paid' as const, date: '2025-07-08', receipt: 'REC-2025-0704' },
-    { month: 'August 2025', amount: monthlyFee, paid: monthlyFee, due: 0, status: 'Paid' as const, date: '2025-08-06', receipt: 'REC-2025-0805' },
-    { month: 'September 2025', amount: monthlyFee, paid: monthlyFee, due: 0, status: 'Paid' as const, date: '2025-09-10', receipt: 'REC-2025-0906' },
-    { month: 'October 2025', amount: monthlyFee, paid: monthlyFee, due: 0, status: 'Paid' as const, date: '2025-10-08', receipt: 'REC-2025-1007' },
-    { month: 'November 2025', amount: monthlyFee, paid: monthlyFee, due: 0, status: 'Paid' as const, date: '2025-11-07', receipt: 'REC-2025-1108' },
-    { month: 'December 2025', amount: monthlyFee, paid: monthlyFee, due: 0, status: 'Paid' as const, date: '2025-12-09', receipt: 'REC-2025-1209' },
-    {
-      month: billingMonth,
-      amount: record.amount,
-      paid: record.paid,
-      due: record.due,
-      status: record.status === 'Paid' ? ('Paid' as const) : record.due > 0 ? ('Due' as const) : ('Partial' as const),
-      date: record.paymentDate,
-      receipt: record.receiptNo,
-    },
-  ];
+  const monthlyHistory = [{
+    month: billingMonth, amount: record.amount, paid: record.paid, due: record.due,
+    status: record.status === 'Paid' ? ('Paid' as const) : record.due > 0 ? ('Due' as const) : ('Partial' as const),
+    date: record.paymentDate, receipt: record.receiptNo,
+  }];
 
   return (
     <div className="space-y-6">
@@ -104,8 +89,8 @@ export default function StudentFeesPage() {
           <CardContent className="px-4 pt-4 pb-4">
             <div className="flex items-center justify-between">
               <div className="space-y-1">
-                <p className="text-xs font-medium text-muted-foreground">Monthly Fee</p>
-                <p className="text-2xl font-bold">{formatINR(monthlyFee)}</p>
+                <p className="text-xs font-medium text-muted-foreground">Total Course Fee</p>
+                <p className="text-2xl font-bold">{formatINR(annualFee || monthlyFee)}</p>
                 <p className="text-xs text-muted-foreground">
                   Annual {formatINR(annualFee)} (×12)
                 </p>
@@ -120,7 +105,7 @@ export default function StudentFeesPage() {
           <CardContent className="px-4 pt-4 pb-4">
             <div className="flex items-center justify-between">
               <div className="space-y-1">
-                <p className="text-xs font-medium text-muted-foreground">Paid This Month</p>
+                <p className="text-xs font-medium text-muted-foreground">Total Paid</p>
                 <p className="text-2xl font-bold text-green-600">{formatINR(record.paid)}</p>
                 <p className="text-xs text-muted-foreground">{paidPercentage}% of monthly fee</p>
               </div>
