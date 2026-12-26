@@ -5,6 +5,8 @@ import { toast } from 'sonner';
 import { useAcademicStore } from '@/lib/stores/academic-store';
 import { useBatches } from '@/hooks/use-batches';
 import type { AcademicClass } from '@/data/academic-config';
+import type { BatchSubjectSchedule } from '@/data/academic-config';
+import { useTeachersStore } from '@/lib/stores/teachers-store';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -26,6 +28,9 @@ export default function AcademicConfigPage() {
   const [sections, setSections] = useState('A');
   const [subjects, setSubjects] = useState<string[]>([]);
   const [subjectInput, setSubjectInput] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [schedule, setSchedule] = useState<BatchSubjectSchedule[]>([]);
+  const teachers = useTeachersStore((s) => s.teachers).filter((teacher) => teacher.staffType !== 'staff' && teacher.status !== 'inactive');
   const [search, setSearch] = useState('');
   const parseSubjects = (values: string[]) => [...new Map(values.map((value) => value.trim()).filter(Boolean).map((value) => [value.toLowerCase(), value])).values()];
   const addSubjects = () => { setSubjects(parseSubjects([...subjects, ...subjectInput.split(',')])); setSubjectInput(''); };
@@ -33,7 +38,7 @@ export default function AcademicConfigPage() {
     setEditing(batch || null); setName(batch?.name || '');
     setFee(batch?.fee === undefined ? '' : String(batch.fee));
     setNumber(String(batch?.classNumber || Math.max(0, ...batches.map((b) => b.classNumber)) + 1));
-    setSections(batch?.sections.join(', ') || 'A'); setSubjects(batch?.subjects || []); setSubjectInput(''); setOpen(true);
+    setSections(batch?.sections.join(', ') || 'A'); setSubjects(batch?.subjects || []); setSubjectInput(''); setStartDate(batch?.startDate || ''); setSchedule(batch?.schedule || []); setOpen(true);
   };
   const save = () => {
     const batchNumber = Number(number);
@@ -43,7 +48,9 @@ export default function AcademicConfigPage() {
     const sectionList = [...new Set(sections.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean))];
     if (!name.trim() || !Number.isInteger(batchNumber) || batchNumber < 1 || !sectionList.length || !allSubjects.length) { toast.error('Enter a batch name, positive number, section and at least one subject.'); return; }
     if (batches.some((b) => (!editing || b.classNumber !== editing.classNumber) && (b.classNumber === batchNumber || b.name.toLowerCase() === name.trim().toLowerCase()))) { toast.error('A batch with this name or number already exists.'); return; }
-    const patch = { name: name.trim(), classNumber: batchNumber, sections: sectionList, subjects: allSubjects, fee: batchFee };
+    const normalizedSchedule = allSubjects.map((subject) => schedule.find((item) => item.subject === subject) || { subject, teacherId: '', teacherName: '', startTime: '08:00', endTime: '09:00', days: ['Mon'] });
+    if (!startDate || normalizedSchedule.some((item) => !item.startTime || !item.endTime || item.startTime >= item.endTime || !item.days.length)) { toast.error('Add a start date and valid timing/days for every subject.'); return; }
+    const patch = { name: name.trim(), classNumber: batchNumber, sections: sectionList, subjects: allSubjects, fee: batchFee, startDate, schedule: normalizedSchedule };
     if (editing) {
       const owned = localBatches.find((b) => b.id === editing.id && b.classNumber === editing.classNumber);
       if (!owned) { toast.error('Shared batches must be edited by Super Admin.'); return; }
@@ -64,8 +71,9 @@ export default function AcademicConfigPage() {
       <form id="batch-form" onSubmit={(e) => { e.preventDefault(); save(); }} className="space-y-4">
         <div className="rounded-xl border border-emerald-100 bg-emerald-50/50 p-4"><Label htmlFor="batch-fee">Total Batch Fee (INR)</Label><Input id="batch-fee" required type="number" min="0" step="0.01" placeholder="e.g. 45000" value={fee} onChange={(e) => setFee(e.target.value)} /><p className="mt-2 text-xs text-slate-500">Enter the total fee for this batch. Enter 0 for a free batch.</p></div>
         <div><Label htmlFor="batch-name">Batch name</Label><Input id="batch-name" autoFocus required placeholder="e.g. Tejasya or Vedash" value={name} onChange={(e) => setName(e.target.value)} /></div>
-        <div className="grid grid-cols-2 gap-3"><div><Label htmlFor="batch-number">Batch number</Label><Input id="batch-number" type="number" min="1" step="1" required disabled={!!editing} value={number} onChange={(e) => setNumber(e.target.value)} /></div><div><Label htmlFor="batch-sections">Sections</Label><Input id="batch-sections" required placeholder="A, B" value={sections} onChange={(e) => setSections(e.target.value)} /></div></div>
+        <div className="grid gap-3 sm:grid-cols-3"><div><Label htmlFor="batch-number">Batch number</Label><Input id="batch-number" type="number" min="1" step="1" required disabled={!!editing} value={number} onChange={(e) => setNumber(e.target.value)} /></div><div><Label htmlFor="batch-sections">Sections</Label><Input id="batch-sections" required placeholder="A, B" value={sections} onChange={(e) => setSections(e.target.value)} /></div><div><Label htmlFor="batch-start-date">Batch start date</Label><Input id="batch-start-date" type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} /></div></div>
         <section className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-4 space-y-3"><Label htmlFor="batch-subject">Subjects for this batch</Label><div className="flex gap-2"><Input id="batch-subject" placeholder="Type a subject and press Enter" value={subjectInput} onChange={(e) => setSubjectInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSubjects(); } }} /><Button type="button" variant="outline" disabled={!subjectInput.trim()} onClick={addSubjects}>Add</Button></div><div className="flex flex-wrap gap-2">{['Physics', 'Chemistry', 'Mathematics'].map((subject) => <Button key={subject} type="button" size="sm" variant={subjects.some((s) => s.toLowerCase() === subject.toLowerCase()) ? 'default' : 'outline'} aria-pressed={subjects.some((s) => s.toLowerCase() === subject.toLowerCase())} onClick={() => setSubjects(subjects.some((s) => s.toLowerCase() === subject.toLowerCase()) ? subjects.filter((s) => s.toLowerCase() !== subject.toLowerCase()) : [...subjects, subject])}>{subject}</Button>)}</div><div className="flex flex-wrap gap-2" aria-live="polite">{subjects.map((subject) => <span key={subject} className="inline-flex items-center gap-2 rounded-full border bg-white px-3 py-1 text-sm">{subject}<button type="button" aria-label={`Remove ${subject}`} onClick={() => setSubjects(subjects.filter((s) => s !== subject))}><X className="h-3 w-3" /></button></span>)}</div><p className="text-xs text-slate-500">Add custom subjects individually or separate multiple names with commas. Choose at least one subject.</p></section>
+        <section className="space-y-3 rounded-xl border border-amber-100 bg-amber-50/50 p-4"><div><h3 className="font-semibold">Subject-wise timetable</h3><p className="text-xs text-slate-500">Assign a teacher and class timing for every subject. Students and teachers will use this schedule.</p></div>{subjects.map((subject) => { const item = schedule.find((entry) => entry.subject === subject) || { subject, teacherId: '', teacherName: '', startTime: '08:00', endTime: '09:00', days: ['Mon'] }; return <div key={subject} className="grid gap-2 rounded-lg border bg-white p-3 sm:grid-cols-12 sm:items-end"><div className="font-medium sm:col-span-2">{subject}</div><div className="sm:col-span-3"><Label>Teacher</Label><select className="mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm" value={item.teacherId || ''} onChange={(e) => setSchedule(schedule.map((entry) => entry.subject === subject ? { ...item, teacherId: e.target.value, teacherName: teachers.find((teacher) => teacher.id === e.target.value)?.name || '' } : entry).concat(schedule.some((entry) => entry.subject === subject) ? [] : [item]))}><option value="">Select teacher</option>{teachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}</select></div><div className="sm:col-span-2"><Label>From</Label><Input type="time" value={item.startTime} onChange={(e) => setSchedule(schedule.some((entry) => entry.subject === subject) ? schedule.map((entry) => entry.subject === subject ? { ...entry, startTime: e.target.value } : entry) : [...schedule, { ...item, startTime: e.target.value }])} /></div><div className="sm:col-span-2"><Label>To</Label><Input type="time" value={item.endTime} onChange={(e) => setSchedule(schedule.some((entry) => entry.subject === subject) ? schedule.map((entry) => entry.subject === subject ? { ...entry, endTime: e.target.value } : entry) : [...schedule, { ...item, endTime: e.target.value }])} /></div><div className="sm:col-span-3"><Label>Days</Label><Input placeholder="Mon, Wed, Fri" value={item.days.join(', ')} onChange={(e) => { const days = e.target.value.split(',').map((day) => day.trim()).filter(Boolean); setSchedule(schedule.some((entry) => entry.subject === subject) ? schedule.map((entry) => entry.subject === subject ? { ...entry, days } : entry) : [...schedule, { ...item, days }]); }} /></div></div>; })}</section>
       </form><DialogFooter><Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" form="batch-form">{editing ? 'Save Changes' : 'Create Batch'}</Button></DialogFooter>
     </DialogContent></Dialog>
   </div>;

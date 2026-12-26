@@ -6,6 +6,17 @@ export interface AcademicClass {
   name: string;
   classNumber: number;
   sections: string[];
+  startDate?: string;
+  schedule?: BatchSubjectSchedule[];
+}
+
+export interface BatchSubjectSchedule {
+  subject: string;
+  teacherId?: string;
+  teacherName?: string;
+  startTime: string;
+  endTime: string;
+  days: string[];
 }
 
 export interface AcademicSubject {
