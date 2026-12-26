@@ -90,9 +90,9 @@ const navigationByRole: Record<UserRole, NavItem[]> = {
     { title: 'Reports', href: '/dashboard/admin/reports', icon: BarChart3 },
   ],
   teacher: [
-    { title: 'Online Examinations', href: '/dashboard/teacher/online-exams', icon: FileCheck },
     { title: 'Dashboard', href: '/dashboard/teacher', icon: LayoutDashboard },
     { title: 'Attendance', href: '/dashboard/teacher/attendance', icon: ClipboardCheck },
+    { title: 'Online Examinations', href: '/dashboard/teacher/online-exams', icon: FileCheck },
     { title: 'Marks Entry', href: '/dashboard/teacher/marks', icon: FileEdit },
     { title: 'Report Cards', href: '/dashboard/teacher/report-cards', icon: FileText },
     { title: 'Assignments', href: '/dashboard/teacher/assignments', icon: PenLine },
