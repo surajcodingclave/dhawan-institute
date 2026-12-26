@@ -81,23 +81,23 @@ export function DashboardTopbar() {
   const handleLogout = signOut;
 
   return (
-    <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 border-b bg-background px-4">
+    <header className="sticky top-0 z-40 flex h-14 min-w-0 shrink-0 items-center gap-1 border-b bg-background px-2 sm:gap-2 sm:px-4">
       {/* Mobile sidebar toggle */}
       <SidebarTrigger className="md:hidden" />
 
       <Separator orientation="vertical" className="mr-2 h-5 md:hidden" />
 
       {/* Breadcrumb */}
-      <nav className="hidden items-center gap-1 text-sm md:flex">
+      <nav className="hidden min-w-0 items-center gap-1 overflow-hidden text-sm md:flex">
         {breadcrumbs.map((crumb, index) => (
           <span key={index} className="flex items-center gap-1">
             {index > 0 && <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />}
             <span
-              className={
+              className={`truncate ${
                 index === breadcrumbs.length - 1
                   ? 'font-medium text-foreground'
                   : 'text-muted-foreground'
-              }
+              }`}
             >
               {crumb.label}
             </span>
@@ -151,9 +151,9 @@ export function DashboardTopbar() {
             <AvatarImage src={user.avatar} alt={user.name} />
             <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
           </Avatar>
-          <span className="hidden text-sm font-medium md:block">{user.name}</span>
+          <span className="hidden max-w-32 truncate text-sm font-medium md:block">{user.name}</span>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" side="bottom" sideOffset={8}>
+        <DropdownMenuContent align="end" side="bottom" sideOffset={8} className="w-[min(20rem,calc(100vw-1rem))]">
           <DropdownMenuGroup>
             <DropdownMenuLabel>
               <div className="flex flex-col gap-0.5">

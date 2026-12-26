@@ -124,6 +124,17 @@
   body {
     @apply bg-background text-foreground;
   }
+  button, input, select, textarea {
+    @apply max-w-full;
+  }
+  table {
+    @apply w-full;
+  }
+  @media (max-width: 640px) {
+    [data-slot="sidebar-inset"] {
+      min-width: 0;
+    }
+  }
   html {
     @apply font-sans;
   }
