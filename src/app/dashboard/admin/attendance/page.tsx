@@ -126,7 +126,7 @@ export default function AttendancePage() {
 
   const classOptions = batches.flatMap((batch) => batch.sections.map((section) => `${batch.classNumber}-${section}`));
   const filteredMarks = useMemo(() => {
-    if (!filterBatch) return [];
+    if (!filterBatch) return Object.entries(marks).filter(([key]) => key.startsWith(`${filterDate}:`)).flatMap(([, entries]) => entries);
     const [classNum, section] = filterBatch.split('-');
     return marks[`${filterDate}:${classNum}-${section}`] || [];
   }, [filterBatch, filterDate, marks]);
@@ -159,7 +159,7 @@ export default function AttendancePage() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="hidden">
         <CardHeader>
           <CardTitle className="text-base">Class-wise Attendance Overview</CardTitle>
         </CardHeader>
@@ -211,7 +211,7 @@ export default function AttendancePage() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="hidden">
         <CardHeader>
           <CardTitle className="text-base">Monthly Attendance Summary</CardTitle>
         </CardHeader>
