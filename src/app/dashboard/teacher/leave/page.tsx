@@ -17,11 +17,7 @@ import { toast } from 'sonner';
 import type { StaffLeave } from '@/data/leaves';
 import { CalendarDays, Send, CheckCircle2, XCircle, Clock, Eye, Upload } from 'lucide-react';
 
-const leaveBalance = [
-  { type: 'Casual Leave', used: 4, total: 12, color: 'bg-blue-500', remaining: 8 },
-  { type: 'Sick Leave', used: 4, total: 10, color: 'bg-amber-500', remaining: 6 },
-  { type: 'Earned Leave', used: 0, total: 15, color: 'bg-emerald-500', remaining: 15 },
-];
+const leaveLimits: Record<string, { total: number; color: string }> = { 'Casual Leave': { total: 12, color: 'bg-blue-500' }, 'Sick Leave': { total: 10, color: 'bg-amber-500' }, 'Earned Leave': { total: 15, color: 'bg-emerald-500' } };
 
 function statusBadge(status: string) {
   if (status === 'Approved')
@@ -78,6 +74,7 @@ export default function TeacherLeavePage() {
   const leaveHistory = staffLeaves.filter(
     (l) => l.applicantId === user?.id || l.applicantName === applicantName
   );
+  const leaveBalance = Object.entries(leaveLimits).map(([type, config]) => { const used = leaveHistory.filter((leave) => leave.type === type && leave.status === 'Approved').reduce((sum, leave) => sum + leave.days, 0); return { type, used, total: config.total, color: config.color, remaining: Math.max(0, config.total - used) }; });
 
   return (
     <div className="space-y-6">
