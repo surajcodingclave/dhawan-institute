@@ -55,22 +55,7 @@ const attendancePieData = [
   { name: 'Late', value: 2.5, color: '#f59e0b' },
 ];
 
-const todaySchedule = [
-  { period: 1, subject: 'Mathematics', class: 'Class 10-A', room: 'Room 201' },
-  { period: 2, subject: 'Mathematics', class: 'Class 9-B', room: 'Room 105' },
-  { period: 3, subject: 'Mathematics', class: 'Class 8-A', room: 'Room 108' },
-  { period: 4, subject: 'Mathematics', class: 'Class 10-A', room: 'Room 201' },
-  { period: 5, subject: 'Free Period', class: '-', room: 'Staff Room' },
-  { period: 6, subject: 'Mathematics', class: 'Class 7-C', room: 'Room 112' },
-  { period: 7, subject: 'Remedial Class', class: 'Class 9-B', room: 'Room 105' },
-  { period: 8, subject: 'Mathematics', class: 'Class 10-A', room: 'Room 201' },
-];
-
-const upcomingDeadlines = [
-  { title: 'Unit Test 4 marks entry - Class 10-A', date: '5th April 2026', priority: 'High' },
-  { title: 'Assignment review - Class 8-A', date: '7th April 2026', priority: 'Medium' },
-  { title: 'Annual exam paper submission', date: '10th April 2026', priority: 'High' },
-];
+const upcomingDeadlines: { title: string; date: string; priority: 'High' | 'Medium' }[] = [];
 
 const statCards = [
   {
@@ -143,7 +128,7 @@ export default function TeacherDashboard() {
   const recentAnnouncements = announcements.slice(0, 3);
   const assignedBatches = batches.filter((batch) => batch.schedule?.some((slot) => slot.teacherId === teacher?.id) || teacher?.batchNumbers?.includes(batch.classNumber));
   const assignedStudents = students.filter((s) => assignedBatches.some((batch) => batch.classNumber === s.class && batch.sections.includes(s.section)) && s.status === 'active');
-  const dynamicStats = statCards.map((card) => card.title === 'My Classes' ? { ...card, value: assignedBatches.length, sub: 'Assigned batches' } : card.title === "Today's Periods" ? { ...card, value: assignedBatches.reduce((n, b) => n + (b.schedule?.filter((slot) => slot.days.some((d) => d.toLowerCase().startsWith(dayNames[today.getDay()].slice(0, 3).toLowerCase()))).length ?? 0), 0), sub: 'Today' } : card.title === 'Avg Attendance' ? { ...card, value: '—', sub: `${assignedStudents.length} assigned students` } : card);
+  const dynamicStats = statCards.map((card) => card.title === 'My Classes' ? { ...card, value: assignedBatches.length, sub: 'Assigned batches' } : card.title === "Today's Periods" ? { ...card, value: assignedBatches.reduce((n, b) => n + (b.schedule?.filter((slot) => slot.days.some((d) => d.toLowerCase().startsWith(dayNames[today.getDay()].slice(0, 3).toLowerCase()))).length ?? 0), 0), sub: 'Today' } : card.title === 'Pending Marks' ? { ...card, value: 0, sub: 'No pending marks' } : card.title === 'Avg Attendance' ? { ...card, value: '—', sub: `${assignedStudents.length} assigned students` } : card);
   const teacherTodaySchedule = assignedBatches.flatMap((batch) => (batch.schedule ?? []).filter((slot) => slot.teacherId === teacher?.id && slot.days.some((d) => d.toLowerCase().startsWith(dayNames[today.getDay()].slice(0, 3).toLowerCase()))).map((slot) => ({ ...slot, batchName: batch.name, section: batch.sections[0] })));
   const teacherPerformanceData = assignedBatches.map((batch) => ({ name: batch.name, avg: 0 }));
   const teacherAttendanceData = [{ name: 'Present', value: 0, color: '#10b981' }, { name: 'Absent', value: 0, color: '#ef4444' }, { name: 'Late', value: 0, color: '#f59e0b' }];
