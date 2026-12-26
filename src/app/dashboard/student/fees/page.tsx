@@ -46,7 +46,7 @@ export default function StudentFeesPage() {
 
   const batch = batches.find((item) => item.classNumber === student.class && item.sections.includes(student.section));
   const fallbackAmount = batch?.fee ? Math.round(batch.fee / 12) : structure?.monthly ?? 0;
-  const effectiveRecord = record ?? { id: '', studentId: student.id, studentName: student.name, class: student.class, section: student.section, amount: fallbackAmount, paid: 0, due: fallbackAmount, status: 'Pending' as const, dueDate: CURRENT_DUE_DATE, billingMonth: CURRENT_BILLING_MONTH };
+  const effectiveRecord = record ?? { id: '', studentId: student.id, studentName: student.name, class: student.class, section: student.section, amount: fallbackAmount, paid: 0, due: fallbackAmount, status: 'Pending' as const, dueDate: CURRENT_DUE_DATE, billingMonth: CURRENT_BILLING_MONTH, paymentDate: undefined, receiptNo: undefined };
   const monthlyFee = effectiveRecord.amount;
   const annualFee = structure?.totalAnnual ?? (batch?.fee ?? monthlyFee * 12);
   const billingMonth = effectiveRecord.billingMonth || CURRENT_BILLING_MONTH;
