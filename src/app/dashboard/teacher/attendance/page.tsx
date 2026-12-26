@@ -21,7 +21,7 @@ export default function TeacherAttendancePage() {
   const batches = useAcademicStore((s) => s.classes);
   const studentAttendance = useAttendanceStore((s) => s.studentAttendance);
   const submitClassAttendance = useAttendanceStore((s) => s.submitClassAttendance);
-  const assignedBatches = batches.filter((batch) => batch.schedule?.some((slot) => slot.teacherId === teacher?.id));
+  const assignedBatches = batches.filter((batch) => batch.schedule?.some((slot) => slot.teacherId === teacher?.id) || teacher?.batchNumbers?.includes(batch.classNumber));
   const [selectedClass, setSelectedClass] = useState('');
   const activeClass = selectedClass || (assignedBatches[0] ? `${assignedBatches[0].classNumber}-${assignedBatches[0].sections[0]}` : '');
 

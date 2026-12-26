@@ -141,9 +141,10 @@ export default function TeacherDashboard() {
   });
   const quote = quotes[today.getDay() % quotes.length];
   const recentAnnouncements = announcements.slice(0, 3);
-  const assignedBatches = batches.filter((batch) => batch.schedule?.some((slot) => slot.teacherId === teacher?.id));
+  const assignedBatches = batches.filter((batch) => batch.schedule?.some((slot) => slot.teacherId === teacher?.id) || teacher?.batchNumbers?.includes(batch.classNumber));
   const assignedStudents = students.filter((s) => assignedBatches.some((batch) => batch.classNumber === s.class && batch.sections.includes(s.section)) && s.status === 'active');
-  const dynamicStats = statCards.map((card) => card.title === 'My Classes' ? { ...card, value: assignedBatches.length, sub: 'Assigned batches' } : card.title === "Today's Periods" ? { ...card, value: assignedBatches.reduce((n, b) => n + (b.schedule?.filter((slot) => slot.days.some((d) => d.toLowerCase().startsWith(today.getDay() === 0 ? 'sun' : dayNames[today.getDay()].slice(0, 3).toLowerCase()))).length ?? 0), 0), sub: 'Today' } : card.title === 'Avg Attendance' ? { ...card, value: assignedStudents.length ? '—' : '—', sub: `${assignedStudents.length} assigned students` } : card);
+  const dynamicStats = statCards.map((card) => card.title === 'My Classes' ? { ...card, value: assignedBatches.length, sub: 'Assigned batches' } : card.title === "Today's Periods" ? { ...card, value: assignedBatches.reduce((n, b) => n + (b.schedule?.filter((slot) => slot.days.some((d) => d.toLowerCase().startsWith(dayNames[today.getDay()].slice(0, 3).toLowerCase()))).length ?? 0), 0), sub: 'Today' } : card.title === 'Avg Attendance' ? { ...card, value: '—', sub: `${assignedStudents.length} assigned students` } : card);
+  const teacherTodaySchedule = assignedBatches.flatMap((batch) => (batch.schedule ?? []).filter((slot) => slot.teacherId === teacher?.id && slot.days.some((d) => d.toLowerCase().startsWith(dayNames[today.getDay()].slice(0, 3).toLowerCase()))).map((slot) => ({ ...slot, batchName: batch.name, section: batch.sections[0] })));
 
   return (
     <div className="space-y-6">
@@ -182,9 +183,8 @@ export default function TeacherDashboard() {
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
-            {todaySchedule.map((slot) => {
-              const period = periods.find((p) => p.periodNo === slot.period);
-              const isFree = slot.subject === 'Free Period';
+            {teacherTodaySchedule.length ? teacherTodaySchedule.map((slot, index) => {
+              const isFree = false;
               return (
                 <div
                   key={slot.period}
@@ -196,12 +196,12 @@ export default function TeacherDashboard() {
                   <div className={`h-10 w-10 rounded-full flex items-center justify-center shrink-0 ${
                     isFree ? 'bg-gray-200 text-gray-500' : 'bg-blue-100 text-blue-700'
                   }`}>
-                    <span className="text-xs font-bold">P{slot.period}</span>
+                    <span className="text-xs font-bold">{index + 1}</span>
                   </div>
                   {/* Time */}
                   <div className="w-32 shrink-0">
                     <p className="text-xs text-muted-foreground">
-                      {period ? `${period.startTime} - ${period.endTime}` : ''}
+                      {slot.startTime} - {slot.endTime}
                     </p>
                   </div>
                   {/* Subject */}
@@ -213,13 +213,13 @@ export default function TeacherDashboard() {
                   {/* Class & Room */}
                   <div className="flex items-center gap-2 shrink-0">
                     {!isFree && (
-                      <Badge variant="secondary" className="text-xs">{slot.class}</Badge>
+                      <Badge variant="secondary" className="text-xs">{slot.batchName}</Badge>
                     )}
-                    <span className="text-xs text-muted-foreground">{slot.room}</span>
+                    <span className="text-xs text-muted-foreground">{slot.teacherName ?? 'Teacher'}</span>
                   </div>
                 </div>
               );
-            })}
+            }) : <p className="py-8 text-center text-sm text-muted-foreground">No batch classes scheduled today.</p>}
           </div>
         </CardContent>
       </Card>
