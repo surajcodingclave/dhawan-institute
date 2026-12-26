@@ -76,19 +76,20 @@ export default function LoginPage() {
     setEmail(roleEmail);
     setPassword(rolePassword);
     setSelectedRole(role);
-    if (role === 'super-admin' && process.env.NODE_ENV === 'development') {
+    if (role === 'super-admin') {
       try {
         const response = await fetch('/api/auth/development-credentials', {
           method: 'POST',
           cache: 'no-store',
         });
-        if (!response.ok) throw new Error('Could not load development credentials');
+        if (response.status === 404) return;
+        if (!response.ok) throw new Error('Could not load demo credentials');
         const credentials = await response.json();
         setEmail(credentials.email || roleEmail);
         setPassword(credentials.password || '');
-        toast.success('Development credentials filled');
+        toast.success('Demo credentials filled');
       } catch {
-        toast.error('Could not fill development credentials. Enter your password.');
+        toast.error('Could not fill demo credentials. Enter your password.');
       }
       return;
     }
