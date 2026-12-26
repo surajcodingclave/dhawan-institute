@@ -42,6 +42,7 @@ export default function AttendancePage() {
   const studentAttendance = useAttendanceStore((s) => s.studentAttendance);
   const monthlyStats = useAttendanceStore((s) => s.monthlyStats);
   const dailyRecords = useAttendanceStore((s) => s.dailyRecords);
+  const marks = useAttendanceStore((s) => s.marks);
   const submitClassAttendance = useAttendanceStore((s) => s.submitClassAttendance);
 
   const classAttendanceSummary: ClassSummary[] = (() => {
@@ -76,6 +77,8 @@ export default function AttendancePage() {
   const [viewClass, setViewClass] = useState<ClassSummary | null>(null);
   const [showMarkForm, setShowMarkForm] = useState(false);
   const [markClass, setMarkClass] = useState('');
+  const [filterBatch, setFilterBatch] = useState('');
+  const [filterDate, setFilterDate] = useState(todayISO());
 
   const classStudents = useMemo(() => {
     if (!viewClass) return [];
@@ -122,6 +125,11 @@ export default function AttendancePage() {
   };
 
   const classOptions = batches.flatMap((batch) => batch.sections.map((section) => `${batch.classNumber}-${section}`));
+  const filteredMarks = useMemo(() => {
+    if (!filterBatch) return [];
+    const [classNum, section] = filterBatch.split('-');
+    return marks[`${filterDate}:${classNum}-${section}`] || [];
+  }, [filterBatch, filterDate, marks]);
 
   return (
     <div className="space-y-6">
@@ -142,6 +150,14 @@ export default function AttendancePage() {
         <StatCard title="Late Arrivals" value={0} change="From today's marks" changeType="negative" icon={Clock} iconColor="text-yellow-600" iconBg="bg-yellow-100" />
         <StatCard title="On Leave" value={0} change="Approved leaves" icon={CalendarOff} iconColor="text-purple-600" iconBg="bg-purple-100" />
       </div>
+
+      <Card>
+        <CardHeader><CardTitle className="text-base">Student Attendance Details</CardTitle></CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2"><div><label className="text-sm font-medium">Batch</label><Select value={filterBatch} onValueChange={(value) => value && setFilterBatch(value)}><SelectTrigger className="mt-1"><SelectValue placeholder="Select batch" /></SelectTrigger><SelectContent>{classOptions.map((option) => <SelectItem key={option} value={option}>{batches.find((batch) => batch.classNumber === Number(option.split('-')[0]))?.name || `Batch ${option.split('-')[0]}`} · Section {option.split('-')[1]}</SelectItem>)}</SelectContent></Select></div><div><label className="text-sm font-medium">Attendance date</label><input type="date" className="mt-1 h-10 w-full rounded-md border bg-white px-3 text-sm" value={filterDate} onChange={(event) => setFilterDate(event.target.value)} /></div></div>
+          {filterBatch && <div className="overflow-x-auto rounded-lg border"><Table><TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Batch</TableHead><TableHead>Status</TableHead><TableHead>Marked at</TableHead></TableRow></TableHeader><TableBody>{filteredMarks.length ? filteredMarks.map((mark) => <TableRow key={mark.studentId}><TableCell className="font-medium">{mark.studentName}<span className="block text-xs text-slate-500">{mark.studentId}</span></TableCell><TableCell>{mark.class}-{mark.section}</TableCell><TableCell><Badge className={mark.status === 'present' ? 'bg-green-100 text-green-700' : mark.status === 'absent' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'}>{mark.status === 'present' ? 'Present' : mark.status === 'absent' ? 'Absent' : 'Late'}</Badge></TableCell><TableCell>{mark.markedAt ? new Date(mark.markedAt).toLocaleString('en-IN') : '—'}</TableCell></TableRow>) : <TableRow><TableCell colSpan={4} className="py-8 text-center text-muted-foreground">No attendance saved for this batch and date.</TableCell></TableRow>}</TableBody></Table></div>}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
