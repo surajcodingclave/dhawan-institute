@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { useAuthStore } from '@/lib/store';
 import { useStudentsStore } from '@/lib/stores/students-store';
 import { useOnlineExamsStore, type MCQ, type Attempt, type OnlineExam } from '@/lib/stores/online-exams-store';
+import { useAcademicStore } from '@/lib/stores/academic-store';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -29,6 +30,7 @@ function Scorecard({ attempt, exam, review = false }: { attempt: Attempt; exam: 
 export default function OnlineExaminations() {
   const user = useAuthStore((s) => s.user);
   const students = useStudentsStore((s) => s.students);
+  const batches = useAcademicStore((s) => s.classes);
   const { exams, attempts, schedule, submit } = useOnlineExamsStore();
   const [now, setNow] = useState(0);
   const [creating, setCreating] = useState(false);
@@ -43,8 +45,9 @@ export default function OnlineExaminations() {
   useEffect(() => { setNow(Date.now()); const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
   const manager = user?.role === 'admin' || user?.role === 'teacher';
   const student = students.find((s) => s.id === user?.studentId);
+  const studentBatch = student ? batches.find((b) => b.classNumber === student.class && b.sections.includes(student.section)) : undefined;
   const instituteExams = exams.filter((e) => !!user?.instituteId && e.instituteId === user.instituteId);
-  const eligible = instituteExams.filter((e) => student?.status === 'active' && e.classNumber === student.class && (!e.section || e.section === student.section));
+  const eligible = instituteExams.filter((e) => student?.status === 'active' && studentBatch && e.classNumber === studentBatch.classNumber && (!e.section || e.section === student.section));
   const test = eligible.find((e) => e.id === active);
   const visibleAttempts = attempts.filter((a) => instituteExams.some((e) => e.id === a.examId) && (manager || (user?.role === 'student' ? a.studentId === user.studentId : user?.role === 'parent' && !!user.familyId && students.some((s) => s.id === a.studentId && s.familyId === user.familyId))));
   const updateQuestion = (id: string, patch: Partial<MCQ>) => setQuestions((items) => items.map((q) => q.id === id ? { ...q, ...patch } : q));
@@ -52,7 +55,7 @@ export default function OnlineExaminations() {
   const next = () => { if (!details.title.trim() || !details.start || !details.end || Date.parse(details.start) >= Date.parse(details.end) || Date.parse(details.end) <= Date.now() || details.classNumber < 1 || details.marks <= 0) { toast.error('Complete exam details and choose a valid future time window.'); return; } setStep(2); };
 
   return <div className="space-y-6">
-    <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-blue-950 to-indigo-700 p-6 text-white"><div><h1 className="text-2xl font-bold">Online Examinations</h1><p className="mt-1 text-blue-100">{manager ? 'Build MCQ tests, schedule batches and track performance.' : user?.role === 'parent' ? 'Your children’s online test scorecards.' : 'Scheduled tests and your performance, in one place.'}</p></div>{manager && <Button onClick={() => { setCreating(!creating); setStep(1); }}><Plus className="mr-2 h-4 w-4" />{creating ? 'Close editor' : 'Create test'}</Button>}</header>
+    <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-blue-950 to-indigo-700 p-6 text-white"><div><h1 className="text-2xl font-bold">Online Examinations</h1><p className="mt-1 text-blue-100">{manager ? 'Build MCQ tests, schedule batches and track performance.' : user?.role === 'parent' ? 'Your children’s online test scorecards.' : `Tests scheduled for ${studentBatch?.name ?? 'your batch'} appear here.`}</p></div>{manager && <Button onClick={() => { setCreating(!creating); setStep(1); }}><Plus className="mr-2 h-4 w-4" />{creating ? 'Close editor' : 'Create test'}</Button>}</header>
     {manager && creating && <Card><CardContent className="pt-6 space-y-5"><p className="text-sm font-semibold text-indigo-600">Step {step} of 2 · {step === 1 ? 'Exam details & scorecard' : 'Questions & scheduling'}</p>
       {step === 1 ? <div className="grid gap-4 sm:grid-cols-2">
         <div><Label htmlFor="exam-title">Exam title</Label><Input id="exam-title" value={details.title} onChange={(e) => setDetails({ ...details, title: e.target.value })} /></div>
