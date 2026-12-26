@@ -72,32 +72,6 @@ export default function LoginPage() {
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  async function handleRoleClick(role: string, roleEmail: string, rolePassword: string) {
-    setEmail(roleEmail);
-    setPassword(rolePassword);
-    setSelectedRole(role);
-    if (role === 'super-admin') {
-      try {
-        const response = await fetch('/api/auth/development-credentials', {
-          method: 'POST',
-          cache: 'no-store',
-        });
-        if (response.status === 404) return;
-        if (!response.ok) throw new Error('Could not load demo credentials');
-        const credentials = await response.json();
-        setEmail(credentials.email || roleEmail);
-        setPassword(credentials.password || '');
-        toast.success('Demo credentials filled');
-      } catch {
-        toast.error('Could not fill demo credentials. Enter your password.');
-      }
-      return;
-    }
-    toast.success(`Email filled for ${role.replace('-', ' ')}`, {
-      description: 'Enter your password to continue.',
-    });
-  }
-
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     if (!email || !password) {
@@ -231,64 +205,12 @@ export default function LoginPage() {
                 </Button>
               </form>
 
-              <div className="mt-6 rounded-lg border border-blue-500/20 bg-blue-500/5 p-3">
-                <p className="text-center text-xs text-blue-300/80">
-                  Select a role card to fill your email, or sign in with an account created in User Management.
-                </p>
-              </div>
+              
             </CardContent>
           </Card>
         </div>
 
-        {/* Right Side - Role Cards */}
-        <div className="w-full max-w-lg lg:max-w-xl">
-          <div className="mb-6 text-center lg:text-left">
-            <h3 className="text-xl font-semibold text-white">
-              Quick role access
-            </h3>
-            <p className="mt-1 text-sm text-slate-400">
-              Click a role to fill the account email
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {PORTAL_ACCOUNTS.map((cred) => {
-              const Icon = ROLE_ICONS[cred.role] || Users;
-              const isSelected = selectedRole === cred.role;
-              return (
-                <button
-                  key={cred.role}
-                  onClick={() => handleRoleClick(cred.role, cred.email, cred.password)}
-                  className={`group relative overflow-hidden rounded-xl border bg-gradient-to-br p-4 text-left transition-all duration-300 ${ROLE_GRADIENT[cred.role]} ${
-                    isSelected
-                      ? `ring-2 ${ROLE_RING[cred.role]} scale-[1.02] shadow-lg`
-                      : 'hover:scale-[1.02] hover:shadow-lg'
-                  }`}
-                >
-                  <div className="flex items-start gap-3">
-                    <div
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/10 backdrop-blur-sm ${ROLE_ICON_COLOR[cred.role]}`}
-                    >
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-semibold text-white text-sm">{cred.label}</p>
-                      <p className="mt-0.5 truncate text-xs text-slate-400">{cred.email}</p>
-                      <p className="mt-1 text-[10px] text-slate-500 group-hover:text-slate-300 transition-colors">
-                        Click to auto-fill
-                      </p>
-                    </div>
-                  </div>
-                  {isSelected && (
-                    <div className="absolute right-2 top-2">
-                      <div className="h-2 w-2 rounded-full bg-green-400 shadow-sm shadow-green-400/50" />
-                    </div>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        
       </main>
 
       {/* Footer */}
