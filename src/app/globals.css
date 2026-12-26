@@ -141,6 +141,21 @@
       grid-column: auto !important;
     }
   }
+  [data-slot="dialog-content"]:has(#batch-form) {
+    width: min(96vw, 1100px);
+    max-width: min(96vw, 1100px);
+  }
+  [data-slot="dialog-content"]:has(#batch-form) .grid.min-w-0.rounded-lg {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @media (min-width: 768px) {
+    [data-slot="dialog-content"]:has(#batch-form) .grid.min-w-0.rounded-lg {
+      grid-template-columns: minmax(110px, 1fr) minmax(180px, 2fr) minmax(130px, 1.3fr) minmax(130px, 1.3fr) minmax(220px, 2fr);
+    }
+    [data-slot="dialog-content"]:has(#batch-form) .grid.min-w-0.rounded-lg > * {
+      grid-column: auto;
+    }
+  }
   html {
     @apply font-sans;
   }
