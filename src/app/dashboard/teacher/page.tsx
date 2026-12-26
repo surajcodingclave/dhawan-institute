@@ -145,6 +145,8 @@ export default function TeacherDashboard() {
   const assignedStudents = students.filter((s) => assignedBatches.some((batch) => batch.classNumber === s.class && batch.sections.includes(s.section)) && s.status === 'active');
   const dynamicStats = statCards.map((card) => card.title === 'My Classes' ? { ...card, value: assignedBatches.length, sub: 'Assigned batches' } : card.title === "Today's Periods" ? { ...card, value: assignedBatches.reduce((n, b) => n + (b.schedule?.filter((slot) => slot.days.some((d) => d.toLowerCase().startsWith(dayNames[today.getDay()].slice(0, 3).toLowerCase()))).length ?? 0), 0), sub: 'Today' } : card.title === 'Avg Attendance' ? { ...card, value: '—', sub: `${assignedStudents.length} assigned students` } : card);
   const teacherTodaySchedule = assignedBatches.flatMap((batch) => (batch.schedule ?? []).filter((slot) => slot.teacherId === teacher?.id && slot.days.some((d) => d.toLowerCase().startsWith(dayNames[today.getDay()].slice(0, 3).toLowerCase()))).map((slot) => ({ ...slot, batchName: batch.name, section: batch.sections[0] })));
+  const teacherPerformanceData = assignedBatches.map((batch) => ({ name: batch.name, avg: 0 }));
+  const teacherAttendanceData = [{ name: 'Present', value: 0, color: '#10b981' }, { name: 'Absent', value: 0, color: '#ef4444' }, { name: 'Late', value: 0, color: '#f59e0b' }];
 
   return (
     <div className="space-y-6">
@@ -234,13 +236,13 @@ export default function TeacherDashboard() {
           <CardContent>
             <div className="h-[260px]">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={classPerformanceData} barSize={40}>
+                <BarChart data={teacherPerformanceData} barSize={40}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                   <XAxis dataKey="name" tick={{ fontSize: 12 }} />
                   <YAxis domain={[0, 100]} tick={{ fontSize: 12 }} />
                   <Tooltip contentStyle={{ borderRadius: '12px', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }} />
                   <Bar dataKey="avg" radius={[6, 6, 0, 0]}>
-                    {classPerformanceData.map((_, i) => (
+                    {teacherPerformanceData.map((_, i) => (
                       <Cell key={i} fill={['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b'][i]} />
                     ))}
                   </Bar>
@@ -260,7 +262,7 @@ export default function TeacherDashboard() {
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
-                    data={attendancePieData}
+                    data={teacherAttendanceData}
                     cx="50%"
                     cy="50%"
                     innerRadius={60}
@@ -269,7 +271,7 @@ export default function TeacherDashboard() {
                     dataKey="value"
                     label={({ name, value }) => `${name} ${value}%`}
                   >
-                    {attendancePieData.map((entry, i) => (
+                    {teacherAttendanceData.map((entry, i) => (
                       <Cell key={i} fill={entry.color} />
                     ))}
                   </Pie>

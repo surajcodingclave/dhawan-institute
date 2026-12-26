@@ -29,5 +29,5 @@ export function useCurrentTeacher() {
   const user = useAuthStore((s) => s.user);
   const teachers = useTeachersStore((s) => s.teachers);
   const id = user?.teacherId;
-  return teachers.find((t) => t.id === id) ?? teachers[0] ?? null;
+  return id ? teachers.find((t) => t.id === id) ?? null : null;
 }
