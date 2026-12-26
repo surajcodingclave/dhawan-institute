@@ -53,7 +53,6 @@ import {
   PlusCircle,
   LogOut,
   GraduationCap as SchoolIcon,
-  Link2,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -78,7 +77,6 @@ const navigationByRole: Record<UserRole, NavItem[]> = {
   admin: [
     { title: 'Dashboard', href: '/dashboard/admin', icon: LayoutDashboard },
     { title: 'Students', href: '/dashboard/admin/students', icon: GraduationCap },
-    { title: 'Families & Siblings', href: '/dashboard/admin/families', icon: Link2 },
     { title: 'Staff / HR', href: '/dashboard/admin/staff', icon: Users },
     { title: 'Batches & Subjects', href: '/dashboard/admin/academic-config', icon: Settings },
     { title: 'Online Examinations', href: '/dashboard/admin/online-exams', icon: FileCheck },
@@ -209,7 +207,7 @@ export function DashboardSidebar() {
                     <SidebarMenuButton
                       isActive={isActive}
                       tooltip={item.title}
-                      className={isActive ? 'bg-blue-600 text-white hover:bg-blue-500 hover:text-white data-active:bg-blue-600 data-active:text-white' : 'text-slate-200 hover:bg-blue-900 hover:text-white'}
+                      className={isActive ? 'bg-blue-600 text-white hover:bg-blue-500 hover:text-white data-active:bg-blue-600 data-active:text-white' : 'text-slate-700 md:text-slate-200 hover:bg-blue-100 hover:text-blue-900 md:hover:bg-blue-900 md:hover:text-white'}
                       onClick={() => router.push(item.href)}
                       onMouseEnter={() => router.prefetch(item.href)}
                       onFocus={() => router.prefetch(item.href)}
