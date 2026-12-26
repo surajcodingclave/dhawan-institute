@@ -16,6 +16,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarSeparator,
+  useSidebar,
 } from '@/components/ui/sidebar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -165,6 +166,7 @@ function getInitials(name: string) {
 }
 
 export function DashboardSidebar() {
+  const { setOpenMobile } = useSidebar();
   const pathname = usePathname();
   const router = useRouter();
   const { user } = useAuthStore();
@@ -208,7 +210,7 @@ export function DashboardSidebar() {
                       isActive={isActive}
                       tooltip={item.title}
                       className={isActive ? 'bg-blue-600 text-white hover:bg-blue-500 hover:text-white data-active:bg-blue-600 data-active:text-white' : 'text-slate-700 md:text-slate-200 hover:bg-blue-100 hover:text-blue-900 md:hover:bg-blue-900 md:hover:text-white'}
-                      onClick={() => router.push(item.href)}
+                      onClick={() => { router.push(item.href); setOpenMobile(false); }}
                       onMouseEnter={() => router.prefetch(item.href)}
                       onFocus={() => router.prefetch(item.href)}
                     >
