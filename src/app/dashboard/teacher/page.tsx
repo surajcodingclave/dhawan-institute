@@ -174,7 +174,7 @@ export default function TeacherDashboard() {
               const isFree = false;
               return (
                 <div
-                  key={slot.period}
+                  key={`${slot.subject}-${slot.startTime}-${index}`}
                   className={`flex items-center gap-4 p-3 rounded-xl border transition-colors ${
                     isFree ? 'bg-muted/40 border-dashed' : 'hover:bg-muted/50'
                   }`}
