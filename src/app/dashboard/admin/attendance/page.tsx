@@ -79,6 +79,7 @@ export default function AttendancePage() {
   const [markClass, setMarkClass] = useState('');
   const [filterBatch, setFilterBatch] = useState('');
   const [filterDate, setFilterDate] = useState(todayISO());
+  const [studentPage, setStudentPage] = useState(1);
 
   const classStudents = useMemo(() => {
     if (!viewClass) return [];
@@ -126,10 +127,10 @@ export default function AttendancePage() {
 
   const classOptions = batches.flatMap((batch) => batch.sections.map((section) => `${batch.classNumber}-${section}`));
   const filteredMarks = useMemo(() => {
-    if (!filterBatch) return Object.entries(marks).filter(([key]) => key.startsWith(`${filterDate}:`)).flatMap(([, entries]) => entries);
-    const [classNum, section] = filterBatch.split('-');
-    return marks[`${filterDate}:${classNum}-${section}`] || [];
-  }, [filterBatch, filterDate, marks]);
+    const visibleStudents = students.filter((student) => !filterBatch || `${student.class}-${student.section}` === filterBatch);
+    const saved = filterBatch ? marks[`${filterDate}:${filterBatch}`] || [] : Object.entries(marks).filter(([key]) => key.startsWith(`${filterDate}:`)).flatMap(([, entries]) => entries);
+    return visibleStudents.map((student) => saved.find((mark) => mark.studentId === student.id) || { studentId: student.id, studentName: student.name, class: student.class, section: student.section, status: 'not-marked' as const });
+  }, [filterBatch, filterDate, marks, students]);
 
   return (
     <div className="space-y-6">
@@ -155,7 +156,7 @@ export default function AttendancePage() {
         <CardHeader><CardTitle className="text-base">Student Attendance Details</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2"><div><label className="text-sm font-medium">Batch</label><Select value={filterBatch} onValueChange={(value) => value && setFilterBatch(value)}><SelectTrigger className="mt-1"><SelectValue placeholder="Select batch" /></SelectTrigger><SelectContent>{classOptions.map((option) => <SelectItem key={option} value={option}>{batches.find((batch) => batch.classNumber === Number(option.split('-')[0]))?.name || `Batch ${option.split('-')[0]}`} · Section {option.split('-')[1]}</SelectItem>)}</SelectContent></Select></div><div><label className="text-sm font-medium">Attendance date</label><input type="date" className="mt-1 h-10 w-full rounded-md border bg-white px-3 text-sm" value={filterDate} onChange={(event) => setFilterDate(event.target.value)} /></div></div>
-          {filterBatch && <div className="overflow-x-auto rounded-lg border"><Table><TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Batch</TableHead><TableHead>Status</TableHead><TableHead>Marked at</TableHead></TableRow></TableHeader><TableBody>{filteredMarks.length ? filteredMarks.map((mark) => <TableRow key={mark.studentId}><TableCell className="font-medium">{mark.studentName}<span className="block text-xs text-slate-500">{mark.studentId}</span></TableCell><TableCell>{mark.class}-{mark.section}</TableCell><TableCell><Badge className={mark.status === 'present' ? 'bg-green-100 text-green-700' : mark.status === 'absent' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'}>{mark.status === 'present' ? 'Present' : mark.status === 'absent' ? 'Absent' : 'Late'}</Badge></TableCell><TableCell>{mark.markedAt ? new Date(mark.markedAt).toLocaleString('en-IN') : '—'}</TableCell></TableRow>) : <TableRow><TableCell colSpan={4} className="py-8 text-center text-muted-foreground">No attendance saved for this batch and date.</TableCell></TableRow>}</TableBody></Table></div>}
+          <div className="overflow-x-auto rounded-lg border"><Table><TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Batch</TableHead><TableHead>Status</TableHead><TableHead>Marked at</TableHead></TableRow></TableHeader><TableBody>{filteredMarks.length ? filteredMarks.slice((studentPage - 1) * 25, studentPage * 25).map((mark) => <TableRow key={mark.studentId}><TableCell className="font-medium">{mark.studentName}<span className="block text-xs text-slate-500">{mark.studentId}</span></TableCell><TableCell>{mark.class}-{mark.section}</TableCell><TableCell><Badge className={mark.status === 'present' ? 'bg-green-100 text-green-700' : mark.status === 'absent' ? 'bg-red-100 text-red-700' : mark.status === 'late' ? 'bg-yellow-100 text-yellow-700' : 'bg-slate-100 text-slate-600'}>{mark.status === 'present' ? 'Present' : mark.status === 'absent' ? 'Absent' : mark.status === 'late' ? 'Late' : 'Not marked'}</Badge></TableCell><TableCell>{mark.markedAt ? new Date(mark.markedAt).toLocaleString('en-IN') : '—'}</TableCell></TableRow>) : <TableRow><TableCell colSpan={4} className="py-8 text-center text-muted-foreground">No active students found.</TableCell></TableRow>}</TableBody></Table></div><div className="flex items-center justify-between text-sm text-slate-500"><span>{filteredMarks.length} students</span><div className="flex items-center gap-2"><Button size="sm" variant="outline" disabled={studentPage === 1} onClick={() => setStudentPage((page) => page - 1)}>Previous</Button><span>Page {studentPage} of {Math.max(1, Math.ceil(filteredMarks.length / 25))}</span><Button size="sm" variant="outline" disabled={studentPage >= Math.ceil(filteredMarks.length / 25)} onClick={() => setStudentPage((page) => page + 1)}>Next</Button></div></div>
         </CardContent>
       </Card>
 
