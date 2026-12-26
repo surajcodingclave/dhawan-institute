@@ -8,6 +8,7 @@ import { nextPrefixedId } from '@/lib/ids';
 
 interface SchoolsState {
   schools: SchoolCampus[];
+  setSchools: (schools: SchoolCampus[]) => void;
   addSchool: (input: Omit<SchoolCampus, 'id'> & { id?: string }) => SchoolCampus;
   updateSchool: (id: string, patch: Partial<SchoolCampus>) => void;
   removeSchool: (id: string) => void;
@@ -17,6 +18,7 @@ export const useSchoolsStore = create<SchoolsState>()(
   persist(
     (set, get) => ({
       schools: seed,
+      setSchools: (schools) => set({ schools }),
       addSchool: (input) => {
         const school: SchoolCampus = {
           ...input,

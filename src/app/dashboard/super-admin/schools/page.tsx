@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -29,6 +29,7 @@ const emptyForm = {
 
 export default function SchoolsPage() {
   const schools = useSchoolsStore((s) => s.schools);
+  const setSchools = useSchoolsStore((s) => s.setSchools);
   const addSchool = useSchoolsStore((s) => s.addSchool);
   const updateSchool = useSchoolsStore((s) => s.updateSchool);
   const users = useUsersStore((s) => s.users);
@@ -50,6 +51,16 @@ export default function SchoolsPage() {
   const completedFields = requiredFields.filter((value) => value.trim()).length;
   const progress = Math.round(completedFields / requiredFields.length * 100);
   const duplicateEmail = !editing && !!form.adminEmail.trim() && users.some((user) => user.email.toLowerCase() === form.adminEmail.trim().toLowerCase());
+
+  useEffect(() => {
+    fetch('/api/institutes', { credentials: 'include', cache: 'no-store' })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const result = await response.json() as { schools?: SchoolCampus[] };
+        if (result.schools) setSchools(result.schools);
+      })
+      .catch(() => undefined);
+  }, [setSchools]);
 
   const openAdd = () => {
     setEditing(null);
