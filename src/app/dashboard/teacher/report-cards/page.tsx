@@ -9,6 +9,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { useStudentsStore } from '@/lib/stores/students-store';
 import { useExamsStore } from '@/lib/stores/exams-store';
+import { useAcademicStore } from '@/lib/stores/academic-store';
+import { useCurrentTeacher } from '@/hooks/use-current-records';
 import { downloadCsv } from '@/lib/export';
 import { toast } from 'sonner';
 import type { ExamResult } from '@/data/exams';
@@ -18,11 +20,15 @@ export default function TeacherReportCardsPage() {
   const students = useStudentsStore((s) => s.students);
   const results = useExamsStore((s) => s.results);
   const examTypes = useExamsStore((s) => s.examTypes);
-  const [selectedClass, setSelectedClass] = useState('10-A');
+  const teacher = useCurrentTeacher();
+  const batches = useAcademicStore((s) => s.classes);
+  const assignedBatches = batches.filter((batch) => batch.schedule?.some((slot) => slot.teacherId === teacher?.id) || teacher?.batchNumbers?.includes(batch.classNumber));
+  const [selectedClass, setSelectedClass] = useState('');
+  const activeClass = selectedClass || (assignedBatches[0] ? `${assignedBatches[0].classNumber}-${assignedBatches[0].sections[0]}` : '');
   const [viewResult, setViewResult] = useState<ExamResult | null>(null);
 
-  const classNum = parseInt(selectedClass.split('-')[0]);
-  const section = selectedClass.split('-')[1];
+  const classNum = parseInt(activeClass.split('-')[0]);
+  const section = activeClass.split('-')[1];
   const filteredStudents = students.filter(
     (s) => s.class === classNum && s.section === section && s.status === 'active'
   );
@@ -59,15 +65,12 @@ export default function TeacherReportCardsPage() {
       </div>
 
       <div className="w-48">
-        <Select value={selectedClass} onValueChange={(v) => v && setSelectedClass(v)}>
+          <Select value={activeClass} onValueChange={(v) => v && setSelectedClass(v)}>
           <SelectTrigger>
             <SelectValue placeholder="Select Class" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="10-A">Class 10-A</SelectItem>
-            <SelectItem value="10-B">Class 10-B</SelectItem>
-            <SelectItem value="9-A">Class 9-A</SelectItem>
-            <SelectItem value="8-A">Class 8-A</SelectItem>
+            {assignedBatches.flatMap((batch) => batch.sections.map((sec) => <SelectItem key={`${batch.id}-${sec}`} value={`${batch.classNumber}-${sec}`}>{batch.name} ({sec})</SelectItem>))}
           </SelectContent>
         </Select>
       </div>
@@ -76,7 +79,7 @@ export default function TeacherReportCardsPage() {
         {/* Student List */}
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle className="text-lg">Students - Class {selectedClass}</CardTitle>
+            <CardTitle className="text-lg">Students - {assignedBatches.find((b) => b.classNumber === classNum)?.name ?? 'Batch'} ({activeClass})</CardTitle>
           </CardHeader>
           <CardContent>
             <Table>
