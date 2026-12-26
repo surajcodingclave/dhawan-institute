@@ -48,7 +48,6 @@ import {
   FileCheck,
   User,
   Award,
-  Library,
   ArrowLeftRight,
   AlertTriangle,
   PlusCircle,
@@ -120,9 +119,7 @@ const navigationByRole: Record<UserRole, NavItem[]> = {
     { title: 'Exam Results', href: '/dashboard/student/results', icon: Award },
     { title: 'Timetable', href: '/dashboard/student/timetable', icon: Calendar },
     { title: 'Assignments', href: '/dashboard/student/assignments', icon: PenLine },
-    { title: 'Library', href: '/dashboard/student/library', icon: Library },
     { title: 'Fees', href: '/dashboard/student/fees', icon: IndianRupee },
-    { title: 'Transport', href: '/dashboard/student/transport', icon: Bus },
   ],
   parent: [
     { title: 'Online Test Results', href: '/dashboard/parent/online-exams', icon: Award },
