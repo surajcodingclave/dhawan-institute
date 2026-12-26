@@ -163,7 +163,7 @@ export default function StudentsPage() {
     return (rolls.length ? Math.max(...rolls) : 0) + 1;
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const name = `${form.firstName.trim()} ${form.lastName.trim()}`.trim();
     if (!name || !form.formFather.trim() || !form.formMother.trim() || !form.formClass || !form.formSection) {
       toast.error('Name, parents, batch, and section are required.');
@@ -177,7 +177,7 @@ export default function StudentsPage() {
     if (!editing) {
       if (!instituteId) { toast.error('Your admin account must be linked to an institute.'); return; }
       if (![studentEmail, parentEmail].every((email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) || studentEmail === parentEmail) { toast.error('Enter separate valid student and parent email addresses.'); return; }
-      if (form.studentPassword.length < 6 || form.parentPassword.length < 6) { toast.error('Both portal passwords must contain at least 6 characters.'); return; }
+      if (form.studentPassword.length < 12 || form.parentPassword.length < 12) { toast.error('Both portal passwords must contain at least 12 characters.'); return; }
       if (accountStore.users.some((u) => u.email.toLowerCase() === studentEmail)) { toast.error('Student email is already registered.'); return; }
       if (parentAccount && (parentAccount.role !== 'parent' || parentAccount.instituteId !== instituteId || parentAccount.password !== form.parentPassword || !parentAccount.familyId || parentAccount.status !== 'Active')) { toast.error('Parent email is already registered. Use the existing active parent’s credentials in this institute, or a new email.'); return; }
       if (parentAccount && !useFamiliesStore.getState().families.some((f) => f.id === parentAccount.familyId && f.status === 'active')) { toast.error('The parent’s family record must be active.'); return; }
@@ -219,11 +219,10 @@ export default function StudentsPage() {
       if (linked) accountStore.updateUser(linked.id, { name, email: studentEmail });
       toast.success(`Updated ${name}`);
     } else {
-      const family = parentAccount ? useFamiliesStore.getState().families.find((f) => f.id === parentAccount.familyId)! : useFamiliesStore.getState().addFamily({ fatherName: payload.fatherName, motherName: payload.motherName, phone: payload.phone, email: parentEmail, address: payload.address, primaryContact: payload.fatherName, status: 'active', linkedSince: todayISO() });
-      const siblingOrder = students.filter((s) => s.familyId === family.id).reduce((max, s) => Math.max(max, s.siblingOrder), 0) + 1;
-      const student = addStudent({ ...payload, email: studentEmail, familyId: family.id, siblingOrder });
-      accountStore.addUser({ name, email: studentEmail, password: form.studentPassword, role: 'student', instituteId, studentId: student.id, familyId: family.id, avatar: '/images/avatars/student.png' });
-      if (!parentAccount) accountStore.addUser({ name: payload.fatherName, email: parentEmail, password: form.parentPassword, role: 'parent', instituteId, familyId: family.id, avatar: '/images/avatars/parent.png' });
+      const response = await fetch('/api/enrollments', { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ student: { ...payload, email: studentEmail }, studentPassword: form.studentPassword, parentEmail, parentPassword: form.parentPassword }) });
+      const result = await response.json().catch(() => null) as { student?: Student; error?: string } | null;
+      if (!response.ok || !result?.student) { toast.error(result?.error || 'Could not enroll student'); return; }
+      const student = addStudent(result.student);
       toast.success(`Added ${name}. Student and parent portal logins are ready.`);
     }
     setFormOpen(false);

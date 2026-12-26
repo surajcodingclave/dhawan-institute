@@ -30,6 +30,7 @@ type TeacherForm = {
   formExperience: string;
   formPhone: string;
   formEmail: string;
+  formPassword: string;
   formSalary: string;
   formJoining: string;
 };
@@ -44,6 +45,7 @@ const emptyForm: TeacherForm = {
   formExperience: '',
   formPhone: '',
   formEmail: '',
+  formPassword: '',
   formSalary: '',
   formJoining: '',
 };
@@ -103,6 +105,7 @@ export default function StaffPage() {
       formExperience: String(teacher.experience),
       formPhone: teacher.phone,
       formEmail: teacher.email,
+      formPassword: '',
       formSalary: String(teacher.salary),
       formJoining: teacher.joiningDate,
     });
@@ -110,11 +113,12 @@ export default function StaffPage() {
     setFormOpen(true);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!form.formName.trim() || !form.formDesignation || !form.formDept.trim()) {
       toast.error('Name, designation, and department are required.');
       return;
     }
+    if (!editing && form.formPassword.length < 12) { toast.error('Staff login password must contain at least 12 characters.'); return; }
     const designation = (['PGT', 'TGT', 'PRT'].includes(form.formDesignation)
       ? form.formDesignation
       : 'TGT') as Teacher['designation'];
@@ -136,7 +140,10 @@ export default function StaffPage() {
       updateTeacher(editing.id, payload);
       toast.success(`Updated ${payload.name}`);
     } else {
-      addTeacher(payload);
+      const response = await fetch('/api/staff', { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ staff: payload, password: form.formPassword }) });
+      const result = await response.json().catch(() => null) as { staff?: Teacher; error?: string } | null;
+      if (!response.ok || !result?.staff) { toast.error(result?.error || 'Could not create staff login'); return; }
+      addTeacher(result.staff);
       toast.success(`Added ${payload.name}`);
     }
     setFormOpen(false);
@@ -401,6 +408,7 @@ export default function StaffPage() {
               <div className="space-y-1.5">
                 <Label htmlFor="t-email">Email Address</Label>
                 <Input id="t-email" type="email" placeholder="name@dhawaninstitute.in" value={form.formEmail} onChange={(e) => setForm((f) => ({ ...f, formEmail: e.target.value }))} />
+                {!editing && <><Label htmlFor="t-password">Portal Password</Label><Input id="t-password" type="password" autoComplete="new-password" placeholder="At least 12 characters" value={form.formPassword} onChange={(e) => setForm((f) => ({ ...f, formPassword: e.target.value }))} /></>}
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
