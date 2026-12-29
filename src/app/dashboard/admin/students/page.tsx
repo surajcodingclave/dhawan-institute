@@ -24,6 +24,9 @@ import type { Student } from '@/data/students';
 import { Users, UserCheck, UserPlus, Search, Download, Eye, Pencil, Trash2, ArrowUpDown, ChevronLeft, ChevronRight, X } from 'lucide-react';
 
 type StudentForm = {
+  feePlan: 'one-time' | 'installment';
+  installmentCount: string;
+  courseDurationMonths: string;
   studentPassword: string;
   parentEmail: string;
   parentPassword: string;
@@ -45,6 +48,7 @@ type StudentForm = {
 };
 
 const emptyForm: StudentForm = {
+  feePlan: 'one-time', installmentCount: '1', courseDurationMonths: '6',
   studentPassword: '', parentEmail: '', parentPassword: '',
   firstName: '',
   lastName: '',
@@ -158,6 +162,7 @@ export default function StudentsPage() {
       formReligion: student.religion,
       formBloodGroup: student.bloodGroup,
       formAadhaar: student.aadhaarRef,
+      feePlan: student.feePlan ?? 'one-time', installmentCount: String(student.installmentCount ?? 1), courseDurationMonths: String(student.courseDurationMonths ?? 6),
     });
     setViewStudent(null);
     setFormOpen(true);
@@ -220,6 +225,7 @@ export default function StudentsPage() {
       status: editing?.status ?? 'active',
       familyId: editing?.familyId ?? null,
       siblingOrder: editing?.siblingOrder ?? 1,
+      feePlan: form.feePlan, installmentCount: Number(form.installmentCount) || 1, courseDurationMonths: Number(form.courseDurationMonths) || 6,
     };
     if (editing) {
       updateStudent(editing.id, payload);
@@ -604,6 +610,7 @@ export default function StudentsPage() {
                 <Input id="s-religion" placeholder="Religion" value={form.formReligion} onChange={(e) => setForm((f) => ({ ...f, formReligion: e.target.value }))} />
               </div>
             </div>
+            <section className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-3"><h3 className="font-semibold text-emerald-900">Fee Payment Plan</h3><div className="grid gap-3 sm:grid-cols-3"><div><Label>Payment type</Label><Select value={form.feePlan} onValueChange={(v) => setForm({ ...form, feePlan: v as 'one-time' | 'installment' })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="one-time">One-time payment</SelectItem><SelectItem value="installment">Installments</SelectItem></SelectContent></Select></div><div><Label>Course duration (months)</Label><Input type="number" min="1" value={form.courseDurationMonths} onChange={(e) => setForm({ ...form, courseDurationMonths: e.target.value })} /></div>{form.feePlan === 'installment' && <div><Label>Number of installments</Label><Input type="number" min="1" value={form.installmentCount} onChange={(e) => setForm({ ...form, installmentCount: e.target.value })} /></div>}</div></section>
             <section className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-4"><div><h3 className="font-semibold text-indigo-900">{editing ? 'Reset Portal Passwords' : 'Student & Parent Portal Access'}</h3><p className="mt-1 text-xs text-slate-600">{editing ? 'Optional: enter a new password to reset the linked login. Existing passwords are never revealed.' : 'Use email addresses as login IDs and create passwords for this portal. Passwords must contain at least 12 characters.'}</p></div><div className="grid gap-4 sm:grid-cols-2"><div className="space-y-1.5"><Label htmlFor="s-login-password">Student {editing ? 'New ' : ''}Password</Label><Input id="s-login-password" type="password" autoComplete="new-password" placeholder="At least 12 characters" value={form.studentPassword} onChange={(e) => setForm({ ...form, studentPassword: e.target.value })} /></div>{!editing && <div className="space-y-1.5"><Label htmlFor="p-login-email">Parent Login Email</Label><Input id="p-login-email" type="email" placeholder="parent@gmail.com" value={form.parentEmail} onChange={(e) => setForm({ ...form, parentEmail: e.target.value })} /></div>}</div><div className="space-y-1.5"><Label htmlFor="p-login-password">Parent {editing ? 'New ' : ''}Password</Label><Input id="p-login-password" type="password" autoComplete="new-password" placeholder="At least 12 characters" value={form.parentPassword} onChange={(e) => setForm({ ...form, parentPassword: e.target.value })} /></div></section>
             <div className="space-y-1.5">
               <Label htmlFor="s-address">Address</Label>

@@ -1,4 +1,7 @@
 export interface Student {
+  feePlan?: 'one-time' | 'installment';
+  installmentCount?: number;
+  courseDurationMonths?: number;
   id: string;
   name: string;
   fatherName: string;
