@@ -19,7 +19,7 @@ export default function ParentCommunicationPage() {
   const [body, setBody] = useState('');
 
   const thread = messages.filter(
-    (m) => m.senderRole === 'admin' || m.senderRole === 'parent' || m.senderRole === 'teacher'
+    (m) => (m.senderRole === 'admin' || m.senderRole === 'parent' || m.senderRole === 'teacher') && (!user?.familyId || (m as typeof m & { familyId?: string }).familyId === user.familyId)
   );
   const circulars = announcements
     .filter((a) => a.audience === 'All' || a.audience === 'Parents')

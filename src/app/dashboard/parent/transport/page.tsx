@@ -3,11 +3,13 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useTransportStore } from '@/lib/stores/transport-store';
+import { useCurrentFamily } from '@/hooks/use-current-records';
 import { Bus, MapPin, Phone, User, Clock, Navigation } from 'lucide-react';
 
 export default function ParentTransportPage() {
   const routes = useTransportStore((s) => s.routes);
-  const route = routes[0];
+  const { children } = useCurrentFamily();
+  const route = children.length ? routes.find((candidate) => (candidate as typeof candidate & { studentIds?: string[] }).studentIds?.some((id) => children.some((child) => child.id === id))) : undefined;
 
   if (!route) {
     return (

@@ -121,8 +121,7 @@ export default function ParentDashboard() {
     .filter((a) => a.audience === 'All' || a.audience === 'Parents')
     .slice(0, 3);
 
-  const route =
-    routes.find((r) => r.routeName.toLowerCase().includes('indira')) ?? routes[0];
+  const route = undefined;
   const pickupStop =
     route?.stops.find((s) => s.name === 'Chinhat Tiraha') ?? route?.stops[0];
   const nextStopIndex = route && pickupStop
