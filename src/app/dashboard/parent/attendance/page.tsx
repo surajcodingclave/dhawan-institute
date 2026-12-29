@@ -7,13 +7,9 @@ import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useCurrentFamily } from '@/hooks/use-current-records';
 import { useAttendanceStore } from '@/lib/stores/attendance-store';
+import { useAttendanceStore } from '@/lib/stores/attendance-store';
 import { CalendarCheck, CalendarX, CalendarMinus, Calendar, AlertTriangle } from 'lucide-react';
 
-const presentDays = 22;
-const absentDays = 2;
-const halfDays = 1;
-const totalDays = 25;
-const percentage = 94.2;
 
 function generateCalendarDays() {
   const now = new Date();
@@ -66,6 +62,16 @@ const statusColors: Record<string, string> = {
 
 export default function ParentAttendancePage() {
   const { children } = useCurrentFamily();
+  const marks = useAttendanceStore((s) => s.marks);
+  const studentAttendance = useAttendanceStore((s) => s.studentAttendance);
+  const primaryChild = children[0];
+  const childStats = primaryChild ? studentAttendance.find((item) => item.studentId === primaryChild.id) : undefined;
+  const childMarks = Object.values(marks).flat().filter((mark) => mark.studentId === primaryChild?.id);
+  const presentDays = childMarks.filter((mark) => mark.status === 'present').length || childStats?.totalPresent || 0;
+  const absentDays = childMarks.filter((mark) => mark.status === 'absent').length || childStats?.totalAbsent || 0;
+  const halfDays = childMarks.filter((mark) => mark.status === 'late').length;
+  const totalDays = childMarks.length || childStats?.totalDays || 0;
+  const percentage = childStats?.percentage ?? (totalDays ? Math.round(((presentDays + halfDays) / totalDays) * 1000) / 10 : 0);
   const studentAttendance = useAttendanceStore((s) => s.studentAttendance);
   const [selectedId, setSelectedChildId] = useState(children[0]?.id ?? '');
   const child = children.find((c) => c.id === selectedId) ?? children[0];
