@@ -192,7 +192,8 @@ export default function StudentsPage() {
       if (![studentEmail, parentEmail].every((email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) || studentEmail === parentEmail) { toast.error('Enter separate valid student and parent email addresses.'); return; }
       if (form.studentPassword.length < 12 || form.parentPassword.length < 12) { toast.error('Both portal passwords must contain at least 12 characters.'); return; }
       if (accountStore.users.some((u) => u.email.toLowerCase() === studentEmail)) { toast.error('Student email is already registered.'); return; }
-      if (parentAccount && (parentAccount.role !== 'parent' || parentAccount.instituteId !== instituteId || parentAccount.password !== form.parentPassword || !parentAccount.familyId || parentAccount.status !== 'Active')) { toast.error('Parent email is already registered. Use the existing active parent’s credentials in this institute, or a new email.'); return; }
+      if (parentAccount && !window.confirm('This parent account already exists. Is this student a sibling of the existing child? Click OK to link both children to the same parent account.')) { return; }
+      if (parentAccount && (parentAccount.role !== 'parent' || parentAccount.instituteId !== instituteId || !parentAccount.familyId || parentAccount.status !== 'Active')) { toast.error('Parent email is already registered with a different or inactive account.'); return; }
       if (parentAccount && !useFamiliesStore.getState().families.some((f) => f.id === parentAccount.familyId && f.status === 'active')) { toast.error('The parent’s family record must be active.'); return; }
     } else {
       if ((form.studentPassword && form.studentPassword.length < 12) || (form.parentPassword && form.parentPassword.length < 12)) { toast.error('New passwords must contain at least 12 characters.'); return; }
