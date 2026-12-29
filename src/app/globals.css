@@ -150,6 +150,31 @@
     [data-slot="dialog-content"] .grid.min-w-0.rounded-lg > * {
       grid-column: auto !important;
     }
+    [data-slot="dialog-content"] {
+      width: calc(100vw - 1rem) !important;
+      max-width: calc(100vw - 1rem) !important;
+      max-height: calc(100dvh - 1rem);
+      overflow-y: auto;
+      padding: 1rem !important;
+    }
+    [data-slot="dialog-content"] .grid.grid-cols-2,
+    [data-slot="dialog-content"] .grid.sm\:grid-cols-2,
+    [data-slot="dialog-content"] .grid.sm\:grid-cols-3 {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+    [data-slot="dialog-content"] [data-slot="dialog-footer"] {
+      flex-direction: column-reverse;
+      align-items: stretch;
+    }
+    [data-slot="dialog-content"] [data-slot="dialog-footer"] button {
+      width: 100%;
+    }
+    [data-slot="dialog-content"] input,
+    [data-slot="dialog-content"] select,
+    [data-slot="dialog-content"] textarea {
+      width: 100%;
+      font-size: 16px;
+    }
   }
   [data-slot="dialog-content"]:has(#batch-form) {
     width: min(96vw, 1100px);
