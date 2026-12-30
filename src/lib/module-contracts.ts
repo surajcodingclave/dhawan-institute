@@ -1,6 +1,6 @@
 export const moduleFields: Record<string, string[]> = {
   students: ['students'], teachers: ['teachers'], families: ['families', 'policy'],
-  academic: ['classes', 'subjects', 'grading'], admissions: ['applications', 'inquiries', 'seats', 'eligibility'],
+  academic: ['classes', 'subjects', 'grading', 'delays'], admissions: ['applications', 'inquiries', 'seats', 'eligibility'],
   assignments: ['assignments', 'submissions'], announcements: ['announcements'],
   attendance: ['monthlyStats', 'dailyRecords', 'studentAttendance', 'marks'], exams: ['examTypes', 'results'],
   fees: ['feeStructure', 'feeRecords', 'familyPayments', 'payments'], finance: ['expenses', 'payrollRuns'],

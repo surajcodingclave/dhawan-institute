@@ -121,8 +121,11 @@
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
+  html, body {
+    @apply max-w-full overflow-x-clip bg-background text-foreground;
+  }
+  img, video, canvas, svg {
+    max-width: 100%;
   }
   /* Shared premium form language: applies to every existing form without changing behavior. */
   form {

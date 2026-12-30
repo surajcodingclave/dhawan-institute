@@ -24,10 +24,8 @@ const ROLE_ICONS: Record<string, React.ElementType> = {
   'super-admin': Shield,
   admin: Crown,
   teacher: GraduationCap,
-  accountant: Calculator,
   student: BookOpen,
   parent: Users,
-  librarian: Library,
 };
 
 const ROLE_GRADIENT: Record<string, string> = {
