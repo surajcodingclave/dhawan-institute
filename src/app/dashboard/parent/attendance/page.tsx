@@ -7,7 +7,6 @@ import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useCurrentFamily } from '@/hooks/use-current-records';
 import { useAttendanceStore } from '@/lib/stores/attendance-store';
-import { useAttendanceStore } from '@/lib/stores/attendance-store';
 import { CalendarCheck, CalendarX, CalendarMinus, Calendar, AlertTriangle } from 'lucide-react';
 
 
@@ -72,7 +71,6 @@ export default function ParentAttendancePage() {
   const halfDays = childMarks.filter((mark) => mark.status === 'late').length;
   const totalDays = childMarks.length || childStats?.totalDays || 0;
   const percentage = childStats?.percentage ?? (totalDays ? Math.round(((presentDays + halfDays) / totalDays) * 1000) / 10 : 0);
-  const studentAttendance = useAttendanceStore((s) => s.studentAttendance);
   const [selectedId, setSelectedChildId] = useState(children[0]?.id ?? '');
   const child = children.find((c) => c.id === selectedId) ?? children[0];
   const attendance = child

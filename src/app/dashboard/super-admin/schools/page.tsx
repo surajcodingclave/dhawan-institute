@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { useSchoolsStore } from '@/lib/stores/schools-store';
-import { useUsersStore } from '@/lib/stores/users-store';
+
 import type { SchoolCampus } from '@/data/schools';
 import { Building2, Plus, Users, UserCheck, MapPin, Settings, Pencil, Trash2, Eye, EyeOff, Search, CheckCircle2 } from 'lucide-react';
 
@@ -32,8 +32,6 @@ export default function SchoolsPage() {
   const setSchools = useSchoolsStore((s) => s.setSchools);
   const addSchool = useSchoolsStore((s) => s.addSchool);
   const updateSchool = useSchoolsStore((s) => s.updateSchool);
-  const users = useUsersStore((s) => s.users);
-  const addUser = useUsersStore((s) => s.addUser);
   const removeSchool = useSchoolsStore((s) => s.removeSchool);
   const [deleting, setDeleting] = useState<SchoolCampus | null>(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -50,16 +48,17 @@ export default function SchoolsPage() {
   const requiredFields = editing ? [form.name, form.address] : [form.name, form.address, form.adminName, form.adminEmail, form.adminPassword];
   const completedFields = requiredFields.filter((value) => value.trim()).length;
   const progress = Math.round(completedFields / requiredFields.length * 100);
-  const duplicateEmail = !editing && !!form.adminEmail.trim() && users.some((user) => user.email.toLowerCase() === form.adminEmail.trim().toLowerCase());
+  const duplicateEmail = !editing && schools.some(s => !!s.adminEmail && s.adminEmail.toLowerCase() === form.adminEmail.trim().toLowerCase());
 
   useEffect(() => {
-    fetch('/api/institutes', { credentials: 'include', cache: 'no-store' })
+    if (new URLSearchParams(window.location.search).get('create') === '1') setFormOpen(true);
+    fetch('/api/directory?view=summary', { credentials: 'include', cache: 'no-store' })
       .then(async (response) => {
-        if (!response.ok) return;
+        if (!response.ok) throw new Error('Unable to load centres');
         const result = await response.json() as { schools?: SchoolCampus[] };
         if (result.schools) setSchools(result.schools);
       })
-      .catch(() => undefined);
+      .catch(() => toast.error('Unable to load centres'));
   }, [setSchools]);
 
   const openAdd = () => {
@@ -99,7 +98,7 @@ export default function SchoolsPage() {
       toast.error('Admin password must be at least 12 characters.');
       return;
     }
-    if (!editing && users.some((user) => user.email.toLowerCase() === form.adminEmail.trim().toLowerCase())) {
+    if (duplicateEmail) {
       toast.error('This admin email is already registered.');
       return;
     }

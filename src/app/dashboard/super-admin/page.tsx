@@ -25,10 +25,7 @@ import {
 } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { superAdminStats, recentActivities } from '@/data/dashboard-stats';
-import { useSchoolsStore } from '@/lib/stores/schools-store';
-import { useStudentsStore } from '@/lib/stores/students-store';
-import { useTeachersStore } from '@/lib/stores/teachers-store';
-import { useUsersStore } from '@/lib/stores/users-store';
+import { useDirectory } from './use-directory';
 import { useSettingsStore } from '@/lib/stores/settings-store';
 import { downloadJSON } from '@/lib/export';
 import { todayISO } from '@/lib/ids';
@@ -74,11 +71,7 @@ const systemLogs = `[2026-04-03 14:23:11] INFO: User principal@dpacademy.edu.in 
 export default function SuperAdminDashboard() {
   const router = useRouter();
   const [activeDialog, setActiveDialog] = useState<string | null>(null);
-  const schoolCampuses = useSchoolsStore((s) => s.schools);
-  const addSchool = useSchoolsStore((s) => s.addSchool);
-  const students = useStudentsStore((s) => s.students);
-  const teachers = useTeachersStore((s) => s.teachers);
-  const users = useUsersStore((s) => s.users);
+  const { schools: schoolCampuses, users } = useDirectory('summary');
   const lastBackup = useSettingsStore((s) => s.lastBackup);
   const lastBackupSize = useSettingsStore((s) => s.lastBackupSize);
   const updateSettings = useSettingsStore((s) => s.update);
@@ -93,14 +86,14 @@ export default function SuperAdminDashboard() {
     },
     {
       title: 'Total Students',
-      value: students.length.toLocaleString('en-IN'),
+      value: schoolCampuses.reduce((n,s) => n + s.students, 0).toLocaleString('en-IN'),
       sub: '+320 this session',
       icon: Users,
       gradient: 'from-blue-600 to-blue-400',
     },
     {
       title: 'Total Staff',
-      value: teachers.length,
+      value: schoolCampuses.reduce((n,s) => n + s.staff, 0),
       sub: '+12 this quarter',
       icon: UserCheck,
       gradient: 'from-green-600 to-green-400',
@@ -127,15 +120,6 @@ export default function SuperAdminDashboard() {
       gradient: 'from-rose-600 to-rose-400',
     },
   ];
-
-  // Add School form state
-  const [schoolName, setSchoolName] = useState('');
-  const [schoolAddress, setSchoolAddress] = useState('');
-  const [schoolCity, setSchoolCity] = useState('');
-  const [schoolBoard, setSchoolBoard] = useState('');
-  const [contactPerson, setContactPerson] = useState('');
-  const [contactPhone, setContactPhone] = useState('');
-  const [contactEmail, setContactEmail] = useState('');
 
   // System Backup form state
   const [backupType, setBackupType] = useState('');
@@ -310,7 +294,7 @@ export default function SuperAdminDashboard() {
           <CardContent className="grid grid-cols-2 gap-3">
             <Button
               className="h-auto py-4 flex flex-col gap-1.5 bg-gradient-to-br from-purple-600 to-purple-400 text-white shadow-md hover:opacity-90"
-              onClick={() => setActiveDialog('add-school')}
+              onClick={() => router.push('/dashboard/super-admin/schools?create=1')}
             >
               <Plus className="h-5 w-5" />
               <span className="text-xs font-medium">Add Centre</span>
@@ -378,91 +362,6 @@ export default function SuperAdminDashboard() {
         </CardContent>
       </Card>
 
-      {/* Add School Dialog */}
-      <Dialog open={activeDialog === 'add-school'} onOpenChange={(open) => !open && setActiveDialog(null)}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Add New Coaching Centre</DialogTitle>
-            <DialogDescription>Register a new coaching centre in the system.</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-4 py-2">
-            <div className="grid gap-2">
-              <Label htmlFor="school-name">Coaching Centre Name</Label>
-              <Input id="school-name" placeholder="e.g. DPA - Aliganj Branch" value={schoolName} onChange={(e) => setSchoolName(e.target.value)} />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="school-address">Address</Label>
-              <Input id="school-address" placeholder="Full street address" value={schoolAddress} onChange={(e) => setSchoolAddress(e.target.value)} />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-2">
-              <Label htmlFor="school-city">City</Label>
-              <Input id="school-city" placeholder="e.g. Delhi" value={schoolCity} onChange={(e) => setSchoolCity(e.target.value)} />
-              </div>
-              <div className="grid gap-2">
-                <Label>Board</Label>
-                <Select value={schoolBoard} onValueChange={(v) => v && setSchoolBoard(v)}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select board" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="CBSE">CBSE</SelectItem>
-                    <SelectItem value="ICSE">ICSE</SelectItem>
-                    <SelectItem value="State">State Board</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="contact-person">Contact Person</Label>
-              <Input id="contact-person" placeholder="Principal / Admin name" value={contactPerson} onChange={(e) => setContactPerson(e.target.value)} />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="contact-phone">Phone</Label>
-                <Input id="contact-phone" placeholder="+91 98765 43210" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="contact-email">Email</Label>
-                <Input id="contact-email" type="email" placeholder="admin@school.edu" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} />
-              </div>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setActiveDialog(null)}>Cancel</Button>
-            <Button
-              onClick={() => {
-                if (!schoolName.trim() || !schoolAddress.trim()) {
-                  toast.error('Centre name and address are required.');
-                  return;
-                }
-                const address = [schoolAddress.trim(), schoolCity.trim()].filter(Boolean).join(', ');
-                addSchool({
-                  name: schoolName.trim(),
-                  address,
-                  students: 0,
-                  staff: 0,
-                  status: 'Active',
-                  phone: contactPhone.trim() || undefined,
-                  email: contactEmail.trim() || undefined,
-                });
-                toast.success(`Added ${schoolName.trim()}`);
-                setActiveDialog(null);
-                setSchoolName('');
-                setSchoolAddress('');
-                setSchoolCity('');
-                setSchoolBoard('');
-                setContactPerson('');
-                setContactPhone('');
-                setContactEmail('');
-              }}
-            >
-              Save Centre
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
       {/* System Backup Dialog */}
       <Dialog open={activeDialog === 'system-backup'} onOpenChange={(open) => !open && setActiveDialog(null)}>
         <DialogContent className="sm:max-w-md">
@@ -514,8 +413,8 @@ export default function SuperAdminDashboard() {
                   notes: backupNotes,
                   createdAt: stamp,
                   schools: schoolCampuses.length,
-                  students: students.length,
-                  teachers: teachers.length,
+                  students: schoolCampuses.reduce((n,s) => n + s.students, 0),
+                  teachers: schoolCampuses.reduce((n,s) => n + s.staff, 0),
                   users: users.length,
                 };
                 downloadJSON(`educlave-backup-${stamp}.json`, payload);

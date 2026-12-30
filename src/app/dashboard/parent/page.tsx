@@ -121,7 +121,7 @@ export default function ParentDashboard() {
     .filter((a) => a.audience === 'All' || a.audience === 'Parents')
     .slice(0, 3);
 
-  const route = undefined;
+  const route = routes.find((item) => firstChild && (item as typeof item & { studentIds?: string[] }).studentIds?.includes(firstChild.id));
   const pickupStop =
     route?.stops.find((s) => s.name === 'Chinhat Tiraha') ?? route?.stops[0];
   const nextStopIndex = route && pickupStop

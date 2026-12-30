@@ -68,6 +68,7 @@ const navigationByRole: Record<UserRole, NavItem[]> = {
     { title: 'Coaching Management', href: '/dashboard/super-admin/schools', icon: Building2 },
     { title: 'User Management', href: '/dashboard/super-admin/users', icon: Users },
     { title: 'Staff & Teachers', href: '/dashboard/super-admin/staff', icon: Users },
+    { title: 'Students', href: '/dashboard/super-admin/students', icon: Users },
     { title: 'Website CMS', href: '/dashboard/super-admin/website-cms', icon: Globe },
     { title: 'Academic Config', href: '/dashboard/super-admin/academic-config', icon: Settings },
     { title: 'Fee Setup', href: '/dashboard/super-admin/fee-setup', icon: CreditCard },

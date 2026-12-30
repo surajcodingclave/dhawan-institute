@@ -1,11 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSchoolsStore } from '@/lib/stores/schools-store';
-import { useUsersStore } from '@/lib/stores/users-store';
+import { useMemo, useState } from 'react';
+import { useDirectory } from '../use-directory';
 import type { Teacher } from '@/data/teachers';
-import type { AcademicClass } from '@/data/academic-config';
-import type { ClassTimetable } from '@/data/timetable';
+
+
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -14,30 +13,23 @@ import { RefreshCw, Download, Eye, Users, ArrowUpDown } from 'lucide-react';
 
 type Row = Partial<Teacher> & { key: string; id: string; name: string; instituteId: string; institute: string; role: string; accountStatus: string; batchKeys: string[]; batchNames: string[] };
 const defaults = { institute: 'all', batch: 'all' };
-const read = (key: string) => { try { return JSON.parse(localStorage.getItem(key) || '{}').state || {}; } catch { return {}; } };
 
 export default function StaffDirectory() {
-  const schools = useSchoolsStore((s) => s.schools);
-  const accounts = useUsersStore((s) => s.users);
-  const [rows, setRows] = useState<Row[]>([]);
+  const { schools, users: accounts, shared, loaded, refresh } = useDirectory('staff');
   const [filters, setFilters] = useState(defaults);
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(10);
   const [ascending, setAscending] = useState(true);
   const [selected, setSelected] = useState<Row | null>(null);
-  const [loaded, setLoaded] = useState(false);
-  const refresh = useCallback(() => {
-    const ids = new Set([...schools.map((s) => s.id), ...accounts.map((a) => a.instituteId).filter((id): id is string => !!id)]);
-    Object.keys(localStorage).filter((key) => key.startsWith('educlave-teachers:institute:')).forEach((key) => ids.add(key.slice('educlave-teachers:institute:'.length)));
+  const rows = useMemo(() => {
     const output: Row[] = [];
-    const shared: AcademicClass[] = read('educlave-academic').classes || [];
-    for (const instituteId of ids) {
-      const suffix = `:institute:${instituteId}`;
-      const teachers: Teacher[] = read(`educlave-teachers${suffix}`).teachers || [];
-      const localBatches: AcademicClass[] = read(`educlave-academic${suffix}`).classes || [];
+    for (const school of schools) {
+      const instituteId = school.id;
+      const teachers = school.teachers ?? [];
+      const localBatches = school.classes ?? [];
       const batches = [...localBatches, ...shared.filter((b) => !localBatches.some((local) => local.classNumber === b.classNumber))];
-      const timetables: ClassTimetable[] = read(`educlave-timetable${suffix}`).timetables || [];
-      const institute = schools.find((s) => s.id === instituteId)?.name || `Unlisted institute (${instituteId})`;
+      const timetables = school.timetables ?? [];
+      const institute = school.name;
       const linked = accounts.filter((a) => a.instituteId === instituteId && ['teacher', 'accountant', 'librarian'].includes(a.role));
       for (const teacher of teachers) {
         const account = linked.find((a) => a.teacherId === teacher.id || (!!teacher.email && a.email.toLowerCase() === teacher.email.toLowerCase()));
@@ -48,9 +40,8 @@ export default function StaffDirectory() {
         output.push({ key: `${instituteId}:account:${account.id}`, id: account.id, name: account.name, email: account.email, instituteId, institute, role: account.role === 'teacher' ? 'Teacher' : account.role === 'accountant' ? 'Accountant' : 'Librarian', accountStatus: account.status, batchKeys: [], batchNames: [] });
       }
     }
-    setRows(output); setLoaded(true);
-  }, [schools, accounts]);
-  useEffect(() => { refresh(); window.addEventListener('storage', refresh); window.addEventListener('focus', refresh); return () => { window.removeEventListener('storage', refresh); window.removeEventListener('focus', refresh); }; }, [refresh]);
+    return output;
+  }, [schools, accounts, shared]);
   const setFilter = (key: keyof typeof defaults, value: string) => { setFilters((f) => ({ ...f, [key]: value, ...(key === 'institute' ? { batch: 'all' } : {}) })); setPage(1); };
   const filtered = useMemo(() => rows.filter((row) => {
     return (filters.institute === 'all' || row.instituteId === filters.institute) && (filters.batch === 'all' || row.batchKeys.includes(filters.batch));

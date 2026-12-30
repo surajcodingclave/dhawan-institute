@@ -5,10 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { BarChart3, Users, Building2, IndianRupee, CalendarCheck, FileText, Download, Play } from 'lucide-react';
 import { downloadCsv } from '@/lib/export';
-import { useStudentsStore } from '@/lib/stores/students-store';
+import { useDirectory } from '../use-directory';
 import { useFeesStore } from '@/lib/stores/fees-store';
 import { useAttendanceStore } from '@/lib/stores/attendance-store';
-import { useUsersStore } from '@/lib/stores/users-store';
 
 function flattenRows(rows: Record<string, unknown>[]): Record<string, unknown>[] {
   return rows.map((row) =>
@@ -79,10 +78,10 @@ const reports = [
 ];
 
 export default function ReportsPage() {
-  const students = useStudentsStore((s) => s.students);
+  const { schools, users } = useDirectory('reports');
+  const students = schools.flatMap(s => (s.roster ?? []).map(student => ({ ...student, institute: s.name })));
   const feeRecords = useFeesStore((s) => s.feeRecords);
   const studentAttendance = useAttendanceStore((s) => s.studentAttendance);
-  const users = useUsersStore((s) => s.users);
 
   const rowsFor = (source: (typeof reports)[number]['source']) => {
     if (source === 'users') return flattenRows(users.map((u) => ({ ...u })));
