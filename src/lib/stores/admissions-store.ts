@@ -4,16 +4,13 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { createJSONStorage } from '@/lib/institute-storage';
 import {
-  applications as seed,
-  eligibilityCriteria as eligibilitySeed,
-  seatAvailability as seatsSeed,
   ADMISSION_STAGES,
   type ApplicationExtended,
   type AdmissionStage,
   type EligibilityCriteria,
   type SeatAvailability,
 } from '@/data/admissions';
-import { inquiries as inquirySeed, type Inquiry } from '@/data/inquiries';
+import { type Inquiry } from '@/data/inquiries';
 import { nextPrefixedId, nextApplicationNo, todayISO } from '@/lib/ids';
 
 interface AdmissionsState {
@@ -34,10 +31,10 @@ interface AdmissionsState {
 export const useAdmissionsStore = create<AdmissionsState>()(
   persist(
     (set, get) => ({
-      applications: seed,
-      eligibility: eligibilitySeed,
-      seats: seatsSeed,
-      inquiries: inquirySeed,
+      applications: [],
+      eligibility: [],
+      seats: [],
+      inquiries: [],
       addApplication: (input) => {
         const id = nextPrefixedId('', get().applications.map((a) => a.id)) || String(get().applications.length + 1);
         const application: ApplicationExtended = {

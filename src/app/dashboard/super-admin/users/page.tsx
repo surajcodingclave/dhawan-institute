@@ -1,6 +1,7 @@
 'use client';
+import { AdminCredentials, type Credentials } from '../admin-credentials';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -58,7 +59,9 @@ const emptyForm = {
 export default function UsersPage() {
   const { users, schools, refresh } = useDirectory('accounts');
   const [saving, setSaving] = useState(false);
+  const [viewing, setViewing] = useState<PortalUser | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+  const [credentials, setCredentials] = useState<Credentials | null>(null);
   const [editing, setEditing] = useState<PortalUser | null>(null);
   const [deleting, setDeleting] = useState<PortalUser | null>(null);
   const [form, setForm] = useState(emptyForm);
@@ -122,6 +125,9 @@ export default function UsersPage() {
       studentId: form.studentId || undefined, familyId: form.familyId || undefined,
     })) {
       toast.success((editing ? 'Updated ' : 'Added ') + form.name);
+      if (!editing && form.role === 'admin') setCredentials({ email: form.email.trim().toLowerCase(), password: form.password });
+      setForm(emptyForm);
+      setShowPassword(false);
       setFormOpen(false);
       setEditing(null);
     }
@@ -216,6 +222,11 @@ export default function UsersPage() {
                       <Button variant="outline" size="sm" onClick={() => openEdit(user)}>
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
+                      {(user.role === 'student' || user.role === 'teacher') && (
+                        <Button variant="outline" size="sm" className="text-indigo-700 hover:bg-indigo-50" title="View profile" aria-label={`View ${user.name} profile`} onClick={() => setViewing(user)}>
+                          <Eye className="size-4" />
+                        </Button>
+                      )}
                       <Button variant="outline" size="sm" onClick={() => setDeleting(user)}>
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
@@ -261,6 +272,8 @@ export default function UsersPage() {
         </CardContent>
       </Card>
 
+      {viewing && <ProfileDialog key={viewing.id} user={viewing} institute={schools.find(s => s.id === viewing.instituteId)?.name} close={() => setViewing(null)} />}
+      {credentials && <AdminCredentials credentials={credentials} close={() => setCredentials(null)} />}
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
@@ -357,4 +370,52 @@ export default function UsersPage() {
       </Dialog>
     </div>
   );
+}
+
+type Profile = { photo?: string; sections: Record<string, Record<string, unknown>> };
+
+function ProfileDialog({ user, institute, close }: { user: PortalUser; institute?: string; close: () => void }) {
+  const [profile, setProfile] = useState<Profile>();
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/users/' + encodeURIComponent(user.id) + '/details', { signal: controller.signal, cache: 'no-store' })
+      .then(async response => {
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.error);
+        setProfile(body);
+      })
+      .catch(err => { if (!controller.signal.aborted) setError(err.message || 'Unable to load profile'); });
+    return () => controller.abort();
+  }, [user.id]);
+
+  const sections: Profile['sections'] = {
+    'Account details': { 'Login email': user.email, 'Account status': user.status, 'Account ID': user.id,
+      'Last login': user.lastLogin === '—' ? 'Never' : new Date(user.lastLogin).toLocaleString('en-IN') },
+    ...profile?.sections,
+  };
+  return <Dialog open onOpenChange={open => { if (!open) close(); }}>
+    <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl p-0 gap-0 [overflow-wrap:anywhere]">
+      <DialogHeader className="flex-row items-center gap-4 bg-indigo-50 p-6 pr-10 text-left">
+        {profile?.photo && /^(data:image\/|\/(?!\/)|https:\/\/)/.test(profile.photo)
+          ? <img alt="" src={profile.photo} referrerPolicy="no-referrer" className="size-14 shrink-0 rounded-full object-cover"/>
+          : <span className="grid size-14 shrink-0 place-items-center rounded-full bg-indigo-600 text-xl font-semibold uppercase text-white">{user.name.slice(0,2)}</span>}
+        <div><DialogTitle className="text-xl">{user.name}</DialogTitle>
+          <DialogDescription>{ROLE_LABELS[user.role]} · {institute || user.instituteId}</DialogDescription></div>
+      </DialogHeader>
+      <div className="divide-y px-6">
+        {Object.entries(sections).map(([title, fields]) => <section key={title} className="py-5">
+          <h3 className="mb-4 font-semibold text-indigo-800">{title}</h3>
+          <dl className="grid gap-4 sm:grid-cols-2">
+            {Object.entries(fields).map(([label,value]) => <div key={label}>
+              <dt className="text-xs text-slate-500">{label}</dt>
+              <dd className="mt-1 text-sm font-medium">{(Array.isArray(value) ? value.join(', ') : String(value ?? '')) || '—'}</dd>
+            </div>)}
+          </dl>
+        </section>)}
+        {!profile && <p role="status" className="py-4 text-sm">{error || 'Loading profile…'}</p>}
+      </div>
+      <DialogFooter className="sticky bottom-0 border-t bg-white p-4"><Button onClick={close}>Close</Button></DialogFooter>
+    </DialogContent>
+  </Dialog>;
 }

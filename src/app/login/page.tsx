@@ -1,17 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/lib/store';
 import { PORTAL_ACCOUNTS, APP_NAME, COMPANY_NAME } from '@/lib/constants';
 import {
   Shield,
   Crown,
   GraduationCap,
-  Calculator,
   BookOpen,
   Users,
-  Library,
   Eye,
   EyeOff,
   LogIn,
@@ -64,7 +61,6 @@ const ROLE_RING: Record<string, string> = {
 };
 
 export default function LoginPage() {
-  const router = useRouter();
   const login = useAuthStore((s) => s.login);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -205,12 +201,35 @@ export default function LoginPage() {
                 </Button>
               </form>
 
-              
+              <div className="mt-6 space-y-3">
+                <p className="text-center text-xs uppercase tracking-widest text-slate-400">Quick test login</p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {PORTAL_ACCOUNTS.map((account) => {
+                    const Icon = ROLE_ICONS[account.role] || Shield;
+                    const selected = selectedRole === account.role;
+                    return (
+                      <button
+                        key={account.role}
+                        type="button"
+                        onClick={() => {
+                          setSelectedRole(account.role);
+                          setEmail(account.email);
+                          setPassword(account.password);
+                        }}
+                        className={`rounded-xl border bg-gradient-to-br p-3 text-left transition ${ROLE_GRADIENT[account.role]} ${selected ? `ring-2 ${ROLE_RING[account.role]}` : ''}`}
+                      >
+                        <Icon className={`mb-1 h-4 w-4 ${ROLE_ICON_COLOR[account.role]}`} />
+                        <p className="text-sm font-semibold text-white">{account.label}</p>
+                        <p className="truncate text-[10px] text-slate-400">{account.email}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-center text-[11px] text-slate-500">Click a role to autofill, then Sign In. Password: {PORTAL_ACCOUNTS[0]?.password}</p>
+              </div>
             </CardContent>
           </Card>
         </div>
-
-        
       </main>
 
       {/* Footer */}

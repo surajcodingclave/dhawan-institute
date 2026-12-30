@@ -1,8 +1,10 @@
 'use client';
+import { RevealLogin } from '../reveal-login';
+import { AdminCredentials, type Credentials } from '../admin-credentials';
 
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import type { PortalUser } from '@/data/portal-users';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -12,7 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { useSchoolsStore } from '@/lib/stores/schools-store';
 
 import type { SchoolCampus } from '@/data/schools';
-import { Building2, Plus, Users, UserCheck, MapPin, Settings, Pencil, Trash2, Eye, EyeOff, Search, CheckCircle2 } from 'lucide-react';
+import { Building2, Plus, Pencil, Trash2, Eye, EyeOff, Search, CheckCircle2 } from 'lucide-react';
 
 const emptyForm = {
   name: '',
@@ -33,10 +35,12 @@ export default function SchoolsPage() {
   const addSchool = useSchoolsStore((s) => s.addSchool);
   const updateSchool = useSchoolsStore((s) => s.updateSchool);
   const removeSchool = useSchoolsStore((s) => s.removeSchool);
+  const [selected, setSelected] = useState<SchoolCampus | null>(null);
   const [deleting, setDeleting] = useState<SchoolCampus | null>(null);
   const [showPassword, setShowPassword] = useState(false);
 
   const [formOpen, setFormOpen] = useState(false);
+  const [credentials, setCredentials] = useState<Credentials | null>(null);
   const [editing, setEditing] = useState<SchoolCampus | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [search, setSearch] = useState('');
@@ -130,6 +134,9 @@ export default function SchoolsPage() {
         return;
       }
       addSchool(result.school);
+      setCredentials({ email: form.adminEmail.trim().toLowerCase(), password: form.adminPassword });
+      setForm(emptyForm);
+      setShowPassword(false);
       toast.success(`${payload.name} registered. Admin login created for ${form.adminEmail.trim()}`);
     }
     setFormOpen(false);
@@ -156,68 +163,30 @@ export default function SchoolsPage() {
         <div className="flex gap-1 rounded-xl bg-slate-100 p-1" aria-label="Filter centres by status">{['All', 'Active', 'Inactive'].map((status) => <button key={status} type="button" aria-pressed={statusFilter === status} onClick={() => setStatusFilter(status)} className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-indigo-500 ${statusFilter === status ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white'}`}>{status}</button>)}</div>
       </div>
       <p className="text-sm text-slate-500" aria-live="polite">Showing {visibleSchools.length} of {schools.length} centres</p>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {visibleSchools.map((school) => (
-          <Card key={school.id} className="group overflow-hidden rounded-2xl border-slate-200 border-t-4 border-t-indigo-500 bg-white shadow-sm motion-safe:transition-all motion-safe:duration-200 motion-safe:hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-900/10">
-            <CardHeader>
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-lg bg-purple-100 flex items-center justify-center">
-                    <Building2 className="h-5 w-5 text-purple-600" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-base">{school.name}</CardTitle>
-                    <Badge
-                      variant="secondary"
-                      className={school.status === 'Active' ? 'bg-green-50 text-green-700 mt-1' : 'bg-red-50 text-red-700 mt-1'}
-                    >
-                      {school.status}
-                    </Badge>
-                  </div>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-start gap-2 text-sm text-muted-foreground">
-                <MapPin className="h-4 w-4 mt-0.5 shrink-0" />
-                <span>{school.address}</span>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2">
-                  <Users className="h-4 w-4 text-blue-600" />
-                  <div>
-                    <p className="text-lg font-bold text-blue-700">{school.students.toLocaleString('en-IN')}</p>
-                    <p className="text-xs text-blue-600">Students</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 rounded-lg bg-green-50 px-3 py-2">
-                  <UserCheck className="h-4 w-4 text-green-600" />
-                  <div>
-                    <p className="text-lg font-bold text-green-700">{school.staff}</p>
-                    <p className="text-xs text-green-600">Staff</p>
-                  </div>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <Button
-                  className="flex-1"
-                  variant="outline"
-                  onClick={() => openEdit(school)}
-                >
-                  <Settings className="h-4 w-4 mr-2" />
-                  Manage
-                </Button>
-                <Button variant="outline" aria-label={`Edit ${school.name}`} onClick={() => openEdit(school)}>
-                  <Pencil className="h-4 w-4" />
-                </Button>
-                <Button variant="outline" aria-label={`Delete ${school.name}`} className="text-red-600 hover:bg-red-50" onClick={() => setDeleting(school)}><Trash2 className="h-4 w-4" /></Button>
-              </div>
-            </CardContent>
-          </Card>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-4">
+        {visibleSchools.map(school => (
+          <article key={school.id} className="relative rounded-xl border bg-white shadow-sm transition hover:border-indigo-300 hover:shadow-md">
+            <button type="button" className="block w-full rounded-xl p-4 text-left focus-visible:ring-2 focus-visible:ring-indigo-500" onClick={() => setSelected(school)}>
+              <span className="flex items-center gap-2">
+                <Building2 className="size-8 shrink-0 rounded-lg bg-indigo-50 p-1.5 text-indigo-700"/>
+                <span className="truncate font-semibold">{school.name}</span>
+                <Badge className={school.status === 'Active' ? 'ml-auto bg-green-50 text-green-800' : 'ml-auto bg-red-50 text-red-800'}>{school.status}</Badge>
+              </span>
+              <span className="my-3 block truncate text-sm text-slate-500">{school.address}</span>
+              <span className="block border-t pt-3 text-xs font-medium text-slate-600">{school.students} students · {school.staff} staff</span>
+              <span className="mt-4 flex items-center gap-2 text-sm font-semibold text-indigo-700"><Eye className="size-4"/>Admin details</span>
+            </button>
+            <div className="absolute bottom-2 right-2 flex">
+              <Button size="icon" variant="ghost" aria-label={`Edit ${school.name}`} onClick={() => openEdit(school)}><Pencil/></Button>
+              <Button size="icon" variant="ghost" aria-label={`Delete ${school.name}`} className="text-red-600" onClick={() => setDeleting(school)}><Trash2/></Button>
+            </div>
+          </article>
         ))}
       </div>
+      {selected && <CentreDetails school={selected} close={() => setSelected(null)} edit={() => { setSelected(null); openEdit(selected); }} />}
       {visibleSchools.length === 0 && <div className="rounded-2xl border border-dashed border-indigo-200 bg-white px-6 py-12 text-center"><Building2 className="mx-auto mb-4 h-10 w-10 text-indigo-400" /><h2 className="font-semibold text-lg">{schools.length ? 'No matching centres' : 'Your next centre starts here'}</h2><p className="mt-2 mb-5 text-sm text-slate-500">{schools.length ? 'Try a different search or status filter.' : 'Register your coaching centre and set up its admin account.'}</p>{schools.length ? <Button variant="outline" onClick={() => { setSearch(''); setStatusFilter('All'); }}>Clear filters</Button> : <Button onClick={openAdd}><Plus className="mr-2 h-4 w-4" />Register your first centre</Button>}</div>}
 
+      {credentials && <AdminCredentials credentials={credentials} close={() => setCredentials(null)} />}
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
         <DialogContent className="sm:max-w-3xl max-h-[90dvh] overflow-y-auto rounded-2xl border-indigo-100 bg-white p-0 shadow-2xl">
           <DialogHeader className="rounded-t-2xl bg-gradient-to-r from-indigo-950 to-blue-700 px-6 py-6 text-white [&_p]:text-indigo-200">
@@ -287,6 +256,7 @@ export default function SchoolsPage() {
               </Select>
             </div>
           </form>
+          {editing && <div className="px-5 pb-5"><AdminAccounts school={editing} editing /></div>}
           <DialogFooter className="border-t bg-slate-50 px-6 py-4 rounded-b-2xl">
             <Button variant="outline" onClick={() => setFormOpen(false)}>
               Cancel
@@ -300,4 +270,105 @@ export default function SchoolsPage() {
       </Dialog>
     </div>
   );
+}
+
+function CentreDetails({ school, close, edit }: { school: SchoolCampus; close: () => void; edit: () => void }) {
+  return <Dialog open onOpenChange={open => { if (!open) close(); }}>
+    <DialogContent className="max-h-[90dvh] overflow-y-auto gap-0 p-0 sm:max-w-xl [overflow-wrap:anywhere]">
+      <DialogHeader className="bg-indigo-50 p-6 text-left">
+        <div className="flex items-center gap-3 pr-6">
+          <Building2 className="size-11 shrink-0 rounded-xl bg-indigo-600 p-2.5 text-white"/>
+          <div className="min-w-0">
+            <DialogTitle className="text-xl capitalize">{school.name}</DialogTitle>
+            <DialogDescription>{school.address} · {school.status}</DialogDescription>
+          </div>
+        </div>
+      </DialogHeader>
+      <div className="space-y-5 p-5">
+        <dl className="grid grid-cols-2 gap-4 text-sm">
+          {Object.entries({Phone:school.phone, 'Centre email':school.email, Students:school.students, Staff:school.staff}).map(([label,value]) =>
+            <div key={label}><dt className="mb-1 text-xs text-slate-500">{label}</dt><dd className="font-medium">{value ?? '—'}</dd></div>)}
+        </dl>
+        <p className="text-xs text-slate-500">Centre ID · {school.id}</p>
+        <AdminAccounts school={school} />
+      </div>
+      <div className="sticky bottom-0 flex justify-end gap-2 border-t bg-white p-4">
+        <Button variant="outline" onClick={close}>Close</Button>
+        <Button className="bg-indigo-600 hover:bg-indigo-700" onClick={edit}><Pencil/>Edit</Button>
+      </div>
+    </DialogContent>
+  </Dialog>;
+}
+
+function AdminAccounts({ school, editing = false }: { school: SchoolCampus; editing?: boolean }) {
+  const [admins, setAdmins] = useState<PortalUser[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [resetId, setResetId] = useState<string | null>(null);
+  const [revealedId, setRevealedId] = useState<string | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/users?adminsFor=' + encodeURIComponent(school.id), { cache: 'no-store', signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        setAdmins(data.users);
+      })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [school.id]);
+
+  async function resetPassword(form: HTMLFormElement, id: string) {
+    if (saving) return;
+    setSaving(true);
+    try {
+      const response = await fetch('/api/users/' + encodeURIComponent(id), {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.fromEntries(new FormData(form))),
+      });
+      if (!response.ok) throw new Error((await response.json()).error);
+      form.reset();
+      setResetId(null);
+      setRevealedId(null);
+      toast.success('Password updated. The admin must sign in again.');
+    } catch (error) {
+      toast.error(error instanceof Error && error.message || 'Password update failed');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return <div className="space-y-3 [overflow-wrap:anywhere]">
+    <h3 className="font-semibold">{editing ? 'Admin password settings' : 'Administrator accounts'}</h3>
+    {failed ? <p role="alert">Unable to load accounts. Reopen to retry.</p> : !admins ? 'Loading…' : !admins.length ? 'No administrator linked.' : admins.map(admin => (
+      <section key={admin.id} className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-sm">
+        <div className="flex items-center gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-indigo-100 font-semibold uppercase text-indigo-700">{admin.name.slice(0,2)}</span>
+          <div className="min-w-0"><strong className="capitalize">{admin.name}</strong><p className="text-xs text-slate-500">{admin.designation || 'Admin'}</p></div>
+          <Badge className={admin.status === 'Active' ? 'ml-auto bg-emerald-50 text-emerald-800' : 'ml-auto bg-slate-100 text-slate-700'}>{admin.status}</Badge>
+        </div>
+        <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Login email</p><strong className="select-all text-indigo-700">{admin.email}</strong></div>
+        {!editing ? <>
+          <p>Last login · {admin.lastLogin === '—' ? 'Never' : new Date(admin.lastLogin).toLocaleString('en-IN')}</p>
+          <p className="text-xs text-slate-500">Account ID · {admin.id}</p>
+          <RevealLogin id={admin.id} />
+        </> : <form className="space-y-3" onSubmit={event => { event.preventDefault(); void resetPassword(event.currentTarget, admin.id); }}>
+          {resetId !== admin.id && <div className="space-y-2">
+            <Label htmlFor={'current-'+admin.id}>Current admin password</Label>
+            <Input id={'current-'+admin.id} type="password" name="currentPassword" autoComplete="current-password" required maxLength={256}/>
+          </div>}
+          <button type="button" disabled={saving} className="text-xs font-medium text-indigo-700 hover:underline" onClick={() => setResetId(resetId === admin.id ? null : admin.id)}>
+            {resetId === admin.id ? 'Use current password instead' : 'Forgot password? Reset as Super Admin'}
+          </button>
+          <Label htmlFor={admin.id}>New password (12–256 characters)</Label>
+          <div className="relative">
+            <Input id={admin.id} type={revealedId === admin.id ? 'text' : 'password'} name="password" required minLength={12} maxLength={256} autoComplete="new-password" className="pr-20"/>
+            <button type="button" aria-controls={admin.id} onClick={() => setRevealedId(revealedId === admin.id ? null : admin.id)} className="absolute inset-y-0 right-0 px-3 text-xs font-medium text-indigo-700">{revealedId === admin.id ? 'Hide' : 'Show'}</button>
+          </div>
+          <p className="text-xs text-slate-500">This signs the admin out on all devices. Centre changes are saved separately.</p>
+          <Button className="bg-indigo-600 hover:bg-indigo-700" disabled={saving} type="submit">{resetId === admin.id ? 'Reset password' : 'Update password'}</Button>
+        </form>}
+      </section>
+    ))}
+  </div>;
 }

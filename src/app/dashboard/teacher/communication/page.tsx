@@ -8,6 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useAuthStore } from '@/lib/store';
+import { canReceiveMessage } from '@/lib/message-visibility';
 import { useMessagesStore } from '@/lib/stores/messages-store';
 import { useStudentsStore } from '@/lib/stores/students-store';
 import { useAcademicStore } from '@/lib/stores/academic-store';
@@ -38,6 +40,7 @@ function classFromRecipient(value: string): { classNum: number; section: string 
 }
 
 export default function TeacherCommunicationPage() {
+  const user = useAuthStore((s) => s.user);
   const messages = useMessagesStore((s) => s.messages);
   const sendMessage = useMessagesStore((s) => s.sendMessage);
   const students = useStudentsStore((s) => s.students);
@@ -49,7 +52,7 @@ export default function TeacherCommunicationPage() {
   const [message, setMessage] = useState('');
   const [channel, setChannel] = useState('');
 
-  const recentMessages = messages.filter((m) => m.senderRole === 'admin' || m.senderRole === 'teacher');
+  const recentMessages = messages.filter((m) => m.senderRole === 'teacher' || (user && canReceiveMessage(m, user)) || m.senderRole === 'admin');
 
   const handleSend = () => {
     if (!subject.trim() || !message.trim()) {

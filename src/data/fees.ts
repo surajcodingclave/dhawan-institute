@@ -40,6 +40,24 @@ export interface FeeRecord {
   dueDate: string;
 }
 
+export interface FeePayment {
+  id: string;
+  studentId: string;
+  studentName: string;
+  class: number;
+  section: string;
+  amount: number;
+  status: 'Paid';
+  receiptNo: string;
+  paymentDate: string;
+  paymentMode: 'Razorpay';
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  razorpaySignature?: string;
+  dummy: boolean;
+  remarks: string;
+}
+
 /** Combined family payment against multiple sibling fee dues */
 export interface FamilyPayment {
   id: string;

@@ -1,92 +1,135 @@
 'use client';
 
+import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { useCurrentStudent } from '@/hooks/use-current-records';
 import { useFeesStore } from '@/lib/stores/fees-store';
-import { useAcademicStore } from '@/lib/stores/academic-store';
+import { useBatches } from '@/hooks/use-batches';
+import { useSettingsStore } from '@/lib/stores/settings-store';
 import { formatINR } from '@/lib/selectors';
-import { toast } from 'sonner';
-import { CURRENT_BILLING_MONTH, CURRENT_DUE_DATE } from '@/data/fees';
-import { IndianRupee, CreditCard, CheckCircle2, AlertCircle, Calendar } from 'lucide-react';
+import { createFeeOrder, openRazorpayCheckout } from '@/lib/razorpay-checkout';
+import { FeeReceiptCard } from '@/components/dashboard/fee-receipt';
+import type { FeePayment } from '@/data/fees';
+import { IndianRupee, CheckCircle2, AlertCircle, Calendar, CreditCard } from 'lucide-react';
 
 function formatDueDate(iso: string) {
-  return new Date(iso).toLocaleDateString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
+  if (!iso) return '—';
+  const date = new Date(iso);
+  if (!Number.isFinite(date.getTime())) return iso;
+  return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 export default function StudentFeesPage() {
   const student = useCurrentStudent();
   const feeRecords = useFeesStore((s) => s.feeRecords);
   const feeStructure = useFeesStore((s) => s.feeStructure);
-  const collectFee = useFeesStore((s) => s.collectFee);
-  const batches = useAcademicStore((s) => s.classes);
+  const payments = useFeesStore((s) => s.payments);
+  const payOnline = useFeesStore((s) => s.payOnline);
+  const batches = useBatches();
+  const institute = useSettingsStore((s) => s.schoolName);
+  const [payAmount, setPayAmount] = useState('');
+  const [paying, setPaying] = useState(false);
+  const [dummyOpen, setDummyOpen] = useState(false);
+  const [dummyOrder, setDummyOrder] = useState<{ orderId: string; amount: number } | null>(null);
+  const [receipt, setReceipt] = useState<FeePayment | null>(null);
 
-  const record = student ? feeRecords.find((r) => r.studentId === student.id) : undefined;
-  const structure = record
-    ? feeStructure.find((f) => f.class === record.class)
-    : student
-      ? feeStructure.find((f) => f.class === student.class)
-      : undefined;
+  const batch = student ? batches.find((item) => item.classNumber === student.class) : undefined;
+  const structure = student ? feeStructure.find((f) => f.class === student.class) : undefined;
+  const myRecords = student ? feeRecords.filter((r) => r.studentId === student.id) : [];
+  const myPayments = student ? payments.filter((p) => p.studentId === student.id) : [];
+  const courseFee = batch?.fee || structure?.totalAnnual || 0;
+  const billed = myRecords.reduce((sum, r) => sum + r.amount, 0);
+  const paid = myRecords.reduce((sum, r) => sum + r.paid, 0);
+  const totalFee = billed > 0 ? billed : courseFee;
+  const pending = Math.max(0, totalFee - paid);
+  const paidPercentage = totalFee > 0 ? Math.round((paid / totalFee) * 1000) / 10 : 0;
+  const nextDue = myRecords.find((r) => r.due > 0);
+  const amountToPay = useMemo(() => {
+    const value = Number(payAmount);
+    if (Number.isFinite(value) && value > 0) return value;
+    return pending;
+  }, [payAmount, pending]);
 
   if (!student) {
     return (
       <div className="space-y-6">
-        <h1 className="text-2xl font-bold tracking-tight">Monthly Fee</h1>
-        <p className="text-muted-foreground">No fee record found for this student.</p>
+        <h1 className="text-2xl font-bold tracking-tight">Fees</h1>
+        <p className="text-muted-foreground">Student profile linked nahi hai, isliye fee nahi dikh sakti.</p>
       </div>
     );
   }
 
-  const batch = batches.find((item) => item.classNumber === student.class && item.sections.includes(student.section));
-  const fallbackAmount = batch?.fee ? Math.round(batch.fee / 12) : structure?.monthly ?? 0;
-  const effectiveRecord = record ?? { id: '', studentId: student.id, studentName: student.name, class: student.class, section: student.section, amount: fallbackAmount, paid: 0, due: fallbackAmount, status: 'Pending' as const, dueDate: CURRENT_DUE_DATE, billingMonth: CURRENT_BILLING_MONTH, paymentDate: undefined, receiptNo: undefined };
-  const monthlyFee = effectiveRecord.amount;
-  const annualFee = structure?.totalAnnual ?? (batch?.fee ?? monthlyFee * 12);
-  const billingMonth = effectiveRecord.billingMonth || CURRENT_BILLING_MONTH;
-  const dueDate = effectiveRecord.dueDate || CURRENT_DUE_DATE;
-  const paidPercentage = effectiveRecord.amount > 0 ? Math.round((effectiveRecord.paid / effectiveRecord.amount) * 1000) / 10 : 0;
+  const completePayment = (result: { dummy: boolean; orderId: string; paymentId: string; signature?: string }, amount: number) => {
+    const payment = payOnline({
+      studentId: student.id,
+      studentName: student.name,
+      class: student.class,
+      section: student.section,
+      familyId: student.familyId ?? null,
+      siblingOrder: student.siblingOrder ?? 1,
+      courseFee,
+      amount,
+      razorpayOrderId: result.orderId,
+      razorpayPaymentId: result.paymentId,
+      razorpaySignature: result.signature,
+      dummy: result.dummy,
+    });
+    setReceipt(payment);
+    setPayAmount('');
+    toast.success(`Paid ${formatINR(amount)}. Receipt ${payment.receiptNo} generated.`);
+  };
 
-  const monthlyHistory = [{
-    month: billingMonth, amount: effectiveRecord.amount, paid: effectiveRecord.paid, due: effectiveRecord.due,
-    status: effectiveRecord.status === 'Paid' ? ('Paid' as const) : effectiveRecord.due > 0 ? ('Due' as const) : ('Partial' as const),
-    date: effectiveRecord.paymentDate, receipt: effectiveRecord.receiptNo,
-  }];
+  const startPay = async () => {
+    if (pending <= 0) { toast.error('Koi pending fee nahi hai.'); return; }
+    if (amountToPay <= 0 || amountToPay > pending) { toast.error('Pending se zyada amount nahi de sakte.'); return; }
+    setPaying(true);
+    try {
+      const order = await createFeeOrder(amountToPay);
+      if (order.dummy) {
+        setDummyOrder({ orderId: order.orderId, amount: amountToPay });
+        setDummyOpen(true);
+        return;
+      }
+      const result = await openRazorpayCheckout({
+        keyId: order.keyId,
+        orderId: order.orderId,
+        amountPaise: order.amount,
+        name: student.name,
+        email: student.email,
+        description: `Fee payment · ${batch?.name || `Batch ${student.class}`}`,
+      });
+      completePayment(result, amountToPay);
+    } catch (error) {
+      toast.error((error as Error).message);
+    } finally {
+      setPaying(false);
+    }
+  };
+
+  const confirmDummy = () => {
+    if (!dummyOrder) return;
+    completePayment({
+      dummy: true,
+      orderId: dummyOrder.orderId,
+      paymentId: `pay_dummy_${crypto.randomUUID().replace(/-/g, '').slice(0, 14)}`,
+    }, dummyOrder.amount);
+    setDummyOpen(false);
+    setDummyOrder(null);
+  };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            Monthly Fee — {billingMonth}
-          </h1>
-          <p className="text-muted-foreground">
-            Batch {batch?.name ?? `${student.class}-${student.section}`} · Due {formatDueDate(dueDate)}
-          </p>
-        </div>
-        {record && effectiveRecord.due > 0 ? (
-          <Button
-            size="lg"
-            onClick={() => {
-              collectFee(effectiveRecord.id, effectiveRecord.due, 'Online');
-              toast.success(`Paid ${formatINR(effectiveRecord.due)} online`);
-            }}
-          >
-            <CreditCard className="mr-2 h-4 w-4" />
-            Pay Now — {formatINR(effectiveRecord.due)}
-          </Button>
-        ) : (
-          <Badge className="bg-green-100 text-green-700 hover:bg-green-100 text-sm px-3 py-1.5">
-            <CheckCircle2 className="h-4 w-4 mr-1.5" />
-            Paid for {billingMonth}
-          </Badge>
-        )}
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">My Fees</h1>
+        <p className="text-muted-foreground">{batch?.name || 'Your batch'} · total, paid, pending, then pay with Razorpay</p>
       </div>
 
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-3">
@@ -94,11 +137,9 @@ export default function StudentFeesPage() {
           <CardContent className="px-4 pt-4 pb-4">
             <div className="flex items-center justify-between">
               <div className="space-y-1">
-                <p className="text-xs font-medium text-muted-foreground">Total Course Fee</p>
-                <p className="text-2xl font-bold">{formatINR(annualFee || monthlyFee)}</p>
-                <p className="text-xs text-muted-foreground">
-                  Annual {formatINR(annualFee)} (×12)
-                </p>
+                <p className="text-xs font-medium text-muted-foreground">Total fee</p>
+                <p className="text-2xl font-bold">{totalFee ? formatINR(totalFee) : '—'}</p>
+                <p className="text-xs text-muted-foreground">{structure?.courseName || batch?.name || 'Batch fee'}</p>
               </div>
               <div className="h-12 w-12 rounded-lg bg-blue-100 flex items-center justify-center">
                 <IndianRupee className="h-6 w-6 text-blue-600" />
@@ -110,9 +151,9 @@ export default function StudentFeesPage() {
           <CardContent className="px-4 pt-4 pb-4">
             <div className="flex items-center justify-between">
               <div className="space-y-1">
-                <p className="text-xs font-medium text-muted-foreground">Total Paid</p>
-                <p className="text-2xl font-bold text-green-600">{formatINR(effectiveRecord.paid)}</p>
-                <p className="text-xs text-muted-foreground">{paidPercentage}% of monthly fee</p>
+                <p className="text-xs font-medium text-muted-foreground">Paid fee</p>
+                <p className="text-2xl font-bold text-green-600">{formatINR(paid)}</p>
+                <p className="text-xs text-muted-foreground">{totalFee ? `${paidPercentage}% of total` : 'No fee billed yet'}</p>
               </div>
               <div className="h-12 w-12 rounded-lg bg-green-100 flex items-center justify-center">
                 <CheckCircle2 className="h-6 w-6 text-green-600" />
@@ -120,101 +161,143 @@ export default function StudentFeesPage() {
             </div>
           </CardContent>
         </Card>
-        <Card className={effectiveRecord.due > 0 ? 'border-red-200' : undefined}>
+        <Card className={pending > 0 ? 'border-red-200' : undefined}>
           <CardContent className="px-4 pt-4 pb-4">
             <div className="flex items-center justify-between">
               <div className="space-y-1">
-                <p className="text-xs font-medium text-muted-foreground">Balance Due</p>
-                <p className={`text-2xl font-bold ${effectiveRecord.due > 0 ? 'text-red-600' : 'text-green-600'}`}>
-                  {formatINR(effectiveRecord.due)}
-                </p>
+                <p className="text-xs font-medium text-muted-foreground">Pending</p>
+                <p className={`text-2xl font-bold ${pending > 0 ? 'text-red-600' : 'text-green-600'}`}>{formatINR(pending)}</p>
                 <p className="text-xs text-muted-foreground flex items-center gap-1">
                   <Calendar className="h-3 w-3" />
-                  Due {formatDueDate(dueDate)}
+                  {nextDue ? `Due ${formatDueDate(nextDue.dueDate)}` : pending > 0 ? 'Pay any time' : 'Cleared'}
                 </p>
               </div>
-              <div className={`h-12 w-12 rounded-lg flex items-center justify-center ${effectiveRecord.due > 0 ? 'bg-red-100' : 'bg-green-100'}`}>
-                {effectiveRecord.due > 0 ? (
-                  <AlertCircle className="h-6 w-6 text-red-600" />
-                ) : (
-                  <IndianRupee className="h-6 w-6 text-green-600" />
-                )}
+              <div className={`h-12 w-12 rounded-lg flex items-center justify-center ${pending > 0 ? 'bg-red-100' : 'bg-green-100'}`}>
+                {pending > 0 ? <AlertCircle className="h-6 w-6 text-red-600" /> : <IndianRupee className="h-6 w-6 text-green-600" />}
               </div>
             </div>
           </CardContent>
         </Card>
       </div>
 
+      {totalFee > 0 && (
+        <Card>
+          <CardContent className="pt-6">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-sm font-medium">Payment progress</span>
+              <span className="text-sm font-bold">{paidPercentage}%</span>
+            </div>
+            <Progress value={paidPercentage} className="h-3" />
+          </CardContent>
+        </Card>
+      )}
+
+      {pending > 0 && (
+        <Card className="border-indigo-200">
+          <CardHeader>
+            <CardTitle className="text-base">Pay pending fee</CardTitle>
+            <CardDescription>Razorpay checkout. Live keys nahi hon to dummy payment chalega aur receipt banegi.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap items-end gap-3">
+            <div className="min-w-40 flex-1">
+              <Label htmlFor="pay-amount">Amount (INR)</Label>
+              <Input id="pay-amount" className="mt-1" type="number" min={1} max={pending} placeholder={String(pending)} value={payAmount} onChange={(e) => setPayAmount(e.target.value)} />
+            </div>
+            <Button disabled={paying} onClick={() => void startPay()}>
+              <CreditCard className="mr-2 h-4 w-4" />
+              {paying ? 'Opening Razorpay…' : `Pay ${formatINR(amountToPay)}`}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
       <Card>
-        <CardContent className="pt-6">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-medium">{billingMonth} payment progress</span>
-            <span className="text-sm font-bold">{paidPercentage}%</span>
-          </div>
-          <Progress value={paidPercentage} className="h-3" />
+        <CardHeader>
+          <CardTitle className="text-base">Fee ledger</CardTitle>
+          <CardDescription>Invoices for this student</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {!myRecords.length && (
+            <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
+              Invoice abhi alag se nahi bani. Total fee {totalFee ? formatINR(totalFee) : '—'} hai. Pending pay karoge to invoice + receipt yahin generate hogi.
+            </p>
+          )}
+          {!!myRecords.length && (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Month</TableHead>
+                  <TableHead className="text-right">Amount</TableHead>
+                  <TableHead className="text-right">Paid</TableHead>
+                  <TableHead className="text-right">Due</TableHead>
+                  <TableHead className="text-center">Status</TableHead>
+                  <TableHead>Due date</TableHead>
+                  <TableHead>Receipt</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {myRecords.map((row) => (
+                  <TableRow key={row.id}>
+                    <TableCell className="font-medium">{row.billingMonth || '—'}</TableCell>
+                    <TableCell className="text-right">{formatINR(row.amount)}</TableCell>
+                    <TableCell className="text-right text-green-600">{formatINR(row.paid)}</TableCell>
+                    <TableCell className="text-right">{row.due > 0 ? <span className="font-medium text-red-600">{formatINR(row.due)}</span> : formatINR(0)}</TableCell>
+                    <TableCell className="text-center">
+                      <Badge className={row.status === 'Paid' ? 'bg-green-100 text-green-700 hover:bg-green-100' : undefined} variant={row.status === 'Pending' ? 'destructive' : 'secondary'}>{row.status}</Badge>
+                    </TableCell>
+                    <TableCell>{formatDueDate(row.dueDate)}</TableCell>
+                    <TableCell className="text-xs">{row.receiptNo ?? '—'}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Monthly Payment History</CardTitle>
-          <CardDescription>Session 2025-26 · monthly installments</CardDescription>
+          <CardTitle className="text-base">My receipts</CardTitle>
+          <CardDescription>Razorpay / dummy payments for this login</CardDescription>
         </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Billing Month</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
-                <TableHead className="text-right">Paid</TableHead>
-                <TableHead className="text-right">Due</TableHead>
-                <TableHead className="text-center">Status</TableHead>
-                <TableHead>Payment Date</TableHead>
-                <TableHead>Receipt</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {monthlyHistory.map((m) => (
-                <TableRow key={m.month} className={m.month === billingMonth ? 'bg-muted/40' : undefined}>
-                  <TableCell className="font-medium">
-                    {m.month}
-                    {m.month === billingMonth && (
-                      <Badge variant="secondary" className="ml-2 font-normal text-xs">
-                        Current
-                      </Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right">{formatINR(m.amount)}</TableCell>
-                  <TableCell className="text-right text-green-600">
-                    {formatINR(m.paid)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {m.due > 0 ? (
-                      <span className="text-red-600 font-medium">{formatINR(m.due)}</span>
-                    ) : (
-                      formatINR(0)
-                    )}
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <Badge
-                      className={
-                        m.status === 'Paid'
-                          ? 'bg-green-100 text-green-700 hover:bg-green-100'
-                          : undefined
-                      }
-                      variant={m.status === 'Due' ? 'destructive' : 'secondary'}
-                    >
-                      {m.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>{m.date ?? '—'}</TableCell>
-                  <TableCell className="text-xs">{m.receipt ?? '—'}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+        <CardContent className="space-y-4">
+          {!myPayments.length && <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">Pay ke baad receipt yahan milegi.</p>}
+          {myPayments.map((payment) => (
+            <div key={payment.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-4">
+              <div>
+                <p className="font-medium">{payment.receiptNo} · {formatINR(payment.amount)}</p>
+                <p className="text-xs text-muted-foreground">{new Date(payment.paymentDate).toLocaleString('en-IN')} · Razorpay{payment.dummy ? ' dummy' : ''}</p>
+              </div>
+              <Button variant="outline" size="sm" onClick={() => setReceipt(payment)}>View receipt</Button>
+            </div>
+          ))}
         </CardContent>
       </Card>
+
+      <Dialog open={dummyOpen} onOpenChange={setDummyOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Razorpay (test)</DialogTitle>
+            <DialogDescription>Live API keys nahi hain, isliye dummy checkout. Amount ledger mein paid ho jayega aur receipt banegi.</DialogDescription>
+          </DialogHeader>
+          <div className="rounded-xl bg-slate-900 p-4 text-white">
+            <p className="text-xs text-slate-400">Razorpay</p>
+            <p className="text-2xl font-bold">{dummyOrder ? formatINR(dummyOrder.amount) : ''}</p>
+            <p className="mt-1 font-mono text-xs text-slate-400">{dummyOrder?.orderId}</p>
+          </div>
+          <Button onClick={confirmDummy}>Pay with dummy UPI / card</Button>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!receipt} onOpenChange={(open) => { if (!open) setReceipt(null); }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Payment receipt</DialogTitle>
+            <DialogDescription>Print or save this copy. Admin portal par bhi yeh payment dikhegi.</DialogDescription>
+          </DialogHeader>
+          {receipt && <FeeReceiptCard payment={receipt} institute={institute} />}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

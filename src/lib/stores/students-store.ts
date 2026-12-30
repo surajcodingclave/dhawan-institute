@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { createJSONStorage } from '@/lib/institute-storage';
-import { students as seed, type Student } from '@/data/students';
+import { type Student } from '@/data/students';
 import { nextPrefixedId } from '@/lib/ids';
 
 interface StudentsState {
@@ -18,7 +18,7 @@ interface StudentsState {
 export const useStudentsStore = create<StudentsState>()(
   persist(
     (set, get) => ({
-      students: seed,
+      students: [],
       setStudents: (students) => set({ students }),
       addStudent: (input) => {
         const student: Student = {

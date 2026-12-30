@@ -4,10 +4,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { useCurrentStudent } from '@/hooks/use-current-records';
+import { useBatches } from '@/hooks/use-batches';
+import { useSettingsStore } from '@/lib/stores/settings-store';
 import { User, Phone, Mail, MapPin, Shield } from 'lucide-react';
 
 export default function StudentProfilePage() {
   const student = useCurrentStudent();
+  const batches = useBatches();
+  const academicYear = useSettingsStore((s) => s.academicYear);
+  const batch = student ? batches.find((item) => item.classNumber === student.class) : undefined;
 
   if (!student) {
     return <p className="text-muted-foreground">No student profile found.</p>;
@@ -29,7 +34,7 @@ export default function StudentProfilePage() {
               <h2 className="mt-4 text-lg font-semibold">{student.name}</h2>
               <p className="text-sm text-muted-foreground">Student ID: {student.id}</p>
               <div className="flex gap-2 mt-2">
-                <Badge>Class {student.class}-{student.section}</Badge>
+                <Badge>{batch?.name || `Batch ${student.class}`}</Badge>
                 <Badge variant="outline">Roll No. {student.rollNo}</Badge>
               </div>
               <Badge
@@ -109,10 +114,10 @@ export default function StudentProfilePage() {
             <div className="mt-4 rounded-lg bg-muted p-4">
               <h4 className="text-xs font-semibold text-muted-foreground mb-3">Academic Information</h4>
               <div className="grid gap-3 sm:grid-cols-2">
-                <InfoRow label="Class" value={`${student.class}-${student.section}`} />
+                <InfoRow label="Batch" value={batch?.name || `Batch ${student.class}`} />
                 <InfoRow label="Roll Number" value={String(student.rollNo)} />
-                <InfoRow label="Session" value="2025-26" />
-                <InfoRow label="House" value="Ganga House" />
+                <InfoRow label="Session" value={academicYear || '—'} />
+                <InfoRow label="Email" value={student.email} />
               </div>
             </div>
           </CardContent>

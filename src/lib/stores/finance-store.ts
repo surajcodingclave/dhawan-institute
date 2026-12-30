@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { createJSONStorage } from '@/lib/institute-storage';
-import { expenses as seed, type Expense } from '@/data/expenses';
+import { type Expense } from '@/data/expenses';
 import { nextPrefixedId, todayISO } from '@/lib/ids';
 
 export interface PayrollRun {
@@ -28,7 +28,7 @@ interface FinanceState {
 export const useFinanceStore = create<FinanceState>()(
   persist(
     (set, get) => ({
-      expenses: seed,
+      expenses: [],
       payrollRuns: [],
       addExpense: (input) => {
         const item: Expense = {

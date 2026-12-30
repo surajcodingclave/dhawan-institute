@@ -4,9 +4,6 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { createJSONStorage } from '@/lib/institute-storage';
 import {
-  monthlyStats as monthlySeed,
-  dailyRecords as dailySeed,
-  studentAttendance as studentSeed,
   type MonthlyStats,
   type DailyRecord,
   type StudentAttendance,
@@ -39,9 +36,9 @@ function keyFor(date: string, classNum: number, section: string) {
 export const useAttendanceStore = create<AttendanceState>()(
   persist(
     (set, get) => ({
-      monthlyStats: monthlySeed,
-      dailyRecords: dailySeed,
-      studentAttendance: studentSeed,
+      monthlyStats: [],
+      dailyRecords: [],
+      studentAttendance: [],
       marks: {},
       submitClassAttendance: (date, classNum, section, marks) => {
         const timestamp = new Date().toISOString();

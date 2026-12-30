@@ -6,7 +6,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { StatCard } from '@/components/dashboard/stat-card';
 import { useAttendanceStore } from '@/lib/stores/attendance-store';
 import { useStudentsStore } from '@/lib/stores/students-store';
@@ -86,10 +85,11 @@ export default function AttendancePage() {
     return studentAttendance.filter((s) => s.class === viewClass.class && s.section === viewClass.section);
   }, [viewClass, studentAttendance]);
 
+  const batchName = (classNum: number) => batches.find((batch) => batch.classNumber === classNum)?.name ?? `Batch ${classNum}`;
+
   const markClassStudents = useMemo(() => {
     if (!markClass) return [];
-    const [cls, sec] = markClass.split('-');
-    return students.filter((s) => s.class === Number(cls) && s.section === sec && s.status === 'active');
+    return students.filter((s) => s.class === Number(markClass) && s.status === 'active');
   }, [markClass, students]);
 
   const [attendanceMarks, setAttendanceMarks] = useState<Record<string, 'Present' | 'Absent' | 'Late'>>({});
@@ -103,8 +103,7 @@ export default function AttendancePage() {
   const handleClassSelect = (v: string) => {
     if (!v) return;
     setMarkClass(v);
-    const [cls, sec] = v.split('-');
-    const studs = students.filter((s) => s.class === Number(cls) && s.section === sec && s.status === 'active');
+    const studs = students.filter((s) => s.class === Number(v) && s.status === 'active');
     const defaults: Record<string, 'Present' | 'Absent' | 'Late'> = {};
     studs.forEach((s) => { defaults[s.id] = 'Present'; });
     setAttendanceMarks(defaults);
@@ -112,23 +111,25 @@ export default function AttendancePage() {
 
   const handleSubmitAttendance = () => {
     if (!markClass) return;
-    const [cls, sec] = markClass.split('-');
+    const classNum = Number(markClass);
+    const section = batches.find((batch) => batch.classNumber === classNum)?.sections[0] || 'A';
     const marks = markClassStudents.map((s) => ({
       studentId: s.id,
       studentName: s.name,
       class: s.class,
-      section: s.section,
+      section: s.section || section,
       status: (attendanceMarks[s.id] ?? 'Present').toLowerCase() as 'present' | 'absent' | 'late',
     }));
-    submitClassAttendance(todayISO(), Number(cls), sec, marks);
+    submitClassAttendance(todayISO(), classNum, section, marks);
     setShowMarkForm(false);
-    toast.success(`Attendance submitted for Class ${markClass}`);
+    toast.success(`Attendance submitted for ${batchName(classNum)}`);
   };
 
-  const classOptions = batches.flatMap((batch) => batch.sections.map((section) => `${batch.classNumber}-${section}`));
   const filteredMarks = useMemo(() => {
-    const visibleStudents = students.filter((student) => !filterBatch || `${student.class}-${student.section}` === filterBatch);
-    const saved = filterBatch ? marks[`${filterDate}:${filterBatch}`] || [] : Object.entries(marks).filter(([key]) => key.startsWith(`${filterDate}:`)).flatMap(([, entries]) => entries);
+    const visibleStudents = students.filter((student) => !filterBatch || student.class === Number(filterBatch));
+    const saved = filterBatch
+      ? Object.entries(marks).filter(([key]) => key.startsWith(`${filterDate}:${filterBatch}`)).flatMap(([, entries]) => entries)
+      : Object.entries(marks).filter(([key]) => key.startsWith(`${filterDate}:`)).flatMap(([, entries]) => entries);
     return visibleStudents.map((student) => saved.find((mark) => mark.studentId === student.id) || { studentId: student.id, studentName: student.name, class: student.class, section: student.section, status: 'not-marked' as const, markedAt: undefined });
   }, [filterBatch, filterDate, marks, students]);
 
@@ -155,8 +156,8 @@ export default function AttendancePage() {
       <Card>
         <CardHeader><CardTitle className="text-base">Student Attendance Details</CardTitle></CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2"><div><label className="text-sm font-medium">Batch</label><Select value={filterBatch} onValueChange={(value) => value && setFilterBatch(value)}><SelectTrigger className="mt-1"><SelectValue placeholder="Select batch" /></SelectTrigger><SelectContent>{classOptions.map((option) => <SelectItem key={option} value={option}>{batches.find((batch) => batch.classNumber === Number(option.split('-')[0]))?.name || `Batch ${option.split('-')[0]}`} · Section {option.split('-')[1]}</SelectItem>)}</SelectContent></Select></div><div><label className="text-sm font-medium">Attendance date</label><input type="date" className="mt-1 h-10 w-full rounded-md border bg-white px-3 text-sm" value={filterDate} onChange={(event) => setFilterDate(event.target.value)} /></div></div>
-          <div className="overflow-x-auto rounded-lg border"><Table><TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Batch</TableHead><TableHead>Status</TableHead><TableHead>Marked at</TableHead></TableRow></TableHeader><TableBody>{filteredMarks.length ? filteredMarks.slice((studentPage - 1) * 25, studentPage * 25).map((mark) => <TableRow key={mark.studentId}><TableCell className="font-medium">{mark.studentName}<span className="block text-xs text-slate-500">{mark.studentId}</span></TableCell><TableCell>{mark.class}-{mark.section}</TableCell><TableCell><Badge className={mark.status === 'present' ? 'bg-green-100 text-green-700' : mark.status === 'absent' ? 'bg-red-100 text-red-700' : mark.status === 'late' ? 'bg-yellow-100 text-yellow-700' : 'bg-slate-100 text-slate-600'}>{mark.status === 'present' ? 'Present' : mark.status === 'absent' ? 'Absent' : mark.status === 'late' ? 'Late' : 'Not marked'}</Badge></TableCell><TableCell>{mark.markedAt ? new Date(mark.markedAt).toLocaleString('en-IN') : '—'}</TableCell></TableRow>) : <TableRow><TableCell colSpan={4} className="py-8 text-center text-muted-foreground">No active students found.</TableCell></TableRow>}</TableBody></Table></div><div className="flex items-center justify-between text-sm text-slate-500"><span>{filteredMarks.length} students</span><div className="flex items-center gap-2"><Button size="sm" variant="outline" disabled={studentPage === 1} onClick={() => setStudentPage((page) => page - 1)}>Previous</Button><span>Page {studentPage} of {Math.max(1, Math.ceil(filteredMarks.length / 25))}</span><Button size="sm" variant="outline" disabled={studentPage >= Math.ceil(filteredMarks.length / 25)} onClick={() => setStudentPage((page) => page + 1)}>Next</Button></div></div>
+          <div className="grid gap-3 sm:grid-cols-2"><div><label className="text-sm font-medium" htmlFor="attendance-batch">Batch</label><select id="attendance-batch" className="mt-1 h-10 w-full rounded-md border bg-white px-3 text-sm" value={filterBatch} onChange={(e) => { setFilterBatch(e.target.value); setStudentPage(1); }}><option value="">All batches</option>{batches.map((batch) => <option key={batch.id} value={String(batch.classNumber)}>{batch.name}</option>)}</select></div><div><label className="text-sm font-medium">Attendance date</label><input type="date" className="mt-1 h-10 w-full rounded-md border bg-white px-3 text-sm" value={filterDate} onChange={(event) => setFilterDate(event.target.value)} /></div></div>
+          <div className="overflow-x-auto rounded-lg border"><Table><TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Batch</TableHead><TableHead>Status</TableHead><TableHead>Marked at</TableHead></TableRow></TableHeader><TableBody>{filteredMarks.length ? filteredMarks.slice((studentPage - 1) * 25, studentPage * 25).map((mark) => <TableRow key={mark.studentId}><TableCell className="font-medium">{mark.studentName}<span className="block text-xs text-slate-500">{mark.studentId}</span></TableCell><TableCell>{batchName(mark.class)}</TableCell><TableCell><Badge className={mark.status === 'present' ? 'bg-green-100 text-green-700' : mark.status === 'absent' ? 'bg-red-100 text-red-700' : mark.status === 'late' ? 'bg-yellow-100 text-yellow-700' : 'bg-slate-100 text-slate-600'}>{mark.status === 'present' ? 'Present' : mark.status === 'absent' ? 'Absent' : mark.status === 'late' ? 'Late' : 'Not marked'}</Badge></TableCell><TableCell>{mark.markedAt ? new Date(mark.markedAt).toLocaleString('en-IN') : '—'}</TableCell></TableRow>) : <TableRow><TableCell colSpan={4} className="py-8 text-center text-muted-foreground">No active students found.</TableCell></TableRow>}</TableBody></Table></div><div className="flex items-center justify-between text-sm text-slate-500"><span>{filteredMarks.length} students</span><div className="flex items-center gap-2"><Button size="sm" variant="outline" disabled={studentPage === 1} onClick={() => setStudentPage((page) => page - 1)}>Previous</Button><span>Page {studentPage} of {Math.max(1, Math.ceil(filteredMarks.length / 25))}</span><Button size="sm" variant="outline" disabled={studentPage >= Math.ceil(filteredMarks.length / 25)} onClick={() => setStudentPage((page) => page + 1)}>Next</Button></div></div>
         </CardContent>
       </Card>
 
@@ -320,17 +321,13 @@ export default function AttendancePage() {
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-1.5">
-              <label className="text-sm font-medium">Select Batch</label>
-              <Select value={markClass} onValueChange={(v) => v && handleClassSelect(v)}>
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Choose a class" />
-                </SelectTrigger>
-                <SelectContent>
-                  {classOptions.map((opt) => (
-                    <SelectItem key={opt} value={opt}>{batches.find((batch) => batch.classNumber === Number(opt.split('-')[0]))?.name || `Batch ${opt.split('-')[0]}`} · {opt.split('-')[1]}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <label className="text-sm font-medium" htmlFor="mark-batch">Select batch</label>
+              <select id="mark-batch" className="h-10 w-full rounded-md border bg-white px-3 text-sm" value={markClass} onChange={(e) => handleClassSelect(e.target.value)}>
+                <option value="">Choose a batch</option>
+                {batches.map((batch) => (
+                  <option key={batch.id} value={String(batch.classNumber)}>{batch.name}</option>
+                ))}
+              </select>
             </div>
 
             {markClass && markClassStudents.length > 0 && (

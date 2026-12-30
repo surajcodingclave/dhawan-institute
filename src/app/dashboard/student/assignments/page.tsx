@@ -15,13 +15,17 @@ export default function StudentAssignmentsPage() {
   const submissions = useAssignmentsStore((s) => s.submissions);
   const submitAssignment = useAssignmentsStore((s) => s.submitAssignment);
 
-  const classKey = student ? `${student.class}-${student.section}` : '';
   const mySubs = student ? submissions.filter((s) => s.studentId === student.id) : [];
+  const forBatch = (classLabel: string) => {
+    if (!student) return false;
+    const num = Number(String(classLabel).split('-')[0]);
+    return classLabel === String(student.class) || classLabel === `${student.class}-${student.section}` || num === student.class;
+  };
   const pendingAssignments = student
     ? assignments.filter(
         (a) =>
           a.status === 'Active' &&
-          a.class === classKey &&
+          forBatch(a.class) &&
           !mySubs.some((sub) => sub.assignmentId === a.id)
       )
     : [];

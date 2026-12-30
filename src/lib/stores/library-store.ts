@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { createJSONStorage } from '@/lib/institute-storage';
-import { books as bookSeed, issuedBooks as issueSeed, type Book, type IssuedBook } from '@/data/library';
+import { type Book, type IssuedBook } from '@/data/library';
 import { nextPrefixedId, todayISO } from '@/lib/ids';
 
 function addDays(iso: string, days: number) {
@@ -33,8 +33,8 @@ interface LibraryState {
 export const useLibraryStore = create<LibraryState>()(
   persist(
     (set, get) => ({
-      books: bookSeed,
-      issuedBooks: issueSeed,
+      books: [],
+      issuedBooks: [],
       addBook: (input) => {
         const book: Book = {
           ...input,

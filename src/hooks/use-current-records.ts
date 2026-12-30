@@ -9,8 +9,10 @@ import { DEFAULT_PARENT_FAMILY_ID } from '@/data/families';
 export function useCurrentStudent() {
   const user = useAuthStore((s) => s.user);
   const students = useStudentsStore((s) => s.students);
-  const id = user?.studentId;
-  return id ? students.find((s) => s.id === id) ?? null : null;
+  if (!user) return null;
+  return students.find((s) => s.id === user.studentId)
+    || students.find((s) => !!user.email && (s.email || '').toLowerCase() === user.email.toLowerCase())
+    || null;
 }
 
 export function useCurrentFamily() {

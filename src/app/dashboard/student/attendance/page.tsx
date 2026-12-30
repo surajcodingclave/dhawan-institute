@@ -1,217 +1,235 @@
 'use client';
 
+import { useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { useCurrentStudent } from '@/hooks/use-current-records';
 import { useAttendanceStore } from '@/lib/stores/attendance-store';
-import { useAcademicStore } from '@/lib/stores/academic-store';
-import { CalendarCheck, CalendarX, CalendarMinus, Calendar } from 'lucide-react';
+import { useBatches } from '@/hooks/use-batches';
+import { localISO } from '@/lib/date-local';
+import { CalendarCheck, CalendarX, CalendarClock, Calendar } from 'lucide-react';
 
-function generateCalendarDays(now: Date, statusByDate: Map<string, 'present' | 'absent' | 'halfday'>) {
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const firstDay = new Date(year, month, 1).getDay();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
+type DayStatus = 'present' | 'absent' | 'late' | 'holiday' | 'future' | 'empty' | 'unmarked';
 
-  const days: { day: number; status: 'present' | 'absent' | 'holiday' | 'halfday' | 'future' | 'empty' }[] = [];
-
-  for (let i = 0; i < firstDay; i++) {
-    days.push({ day: 0, status: 'empty' });
-  }
-
-  for (let d = 1; d <= daysInMonth; d++) {
-    if (d > now.getDate()) {
-      days.push({ day: d, status: 'future' });
-    } else {
-      days.push({ day: d, status: statusByDate.get(`${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`) ?? 'future' });
-    }
-  }
-
-  return days;
+function isoDay(year: number, month: number, day: number) {
+  return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-const statusColors: Record<string, string> = {
-  present: 'bg-green-500 text-white',
-  absent: 'bg-red-500 text-white',
-  holiday: 'bg-gray-300 text-gray-600',
-  halfday: 'bg-yellow-400 text-yellow-900',
-  future: 'bg-muted text-muted-foreground',
-  empty: '',
+function formatTime(iso?: string) {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (!Number.isFinite(date.getTime())) return null;
+  return date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+}
+
+const statusColors: Record<DayStatus, string> = {
+  present: 'bg-yellow-400 text-yellow-950',
+  absent: 'bg-green-500 text-white',
+  late: 'bg-red-500 text-white',
+  holiday: 'bg-gray-400 text-white',
+  future: 'bg-slate-200 text-slate-500',
+  unmarked: 'bg-slate-200 text-slate-600',
+  empty: 'bg-transparent',
+};
+
+const statusLabel: Record<string, string> = {
+  present: 'Present',
+  absent: 'Absent',
+  late: 'Late',
+  holiday: 'Sunday / holiday',
+  future: 'Upcoming',
+  unmarked: 'Not marked',
 };
 
 export default function StudentAttendancePage() {
   const student = useCurrentStudent();
   const studentAttendance = useAttendanceStore((s) => s.studentAttendance);
   const marks = useAttendanceStore((s) => s.marks);
-  const batches = useAcademicStore((s) => s.classes);
-  const attendance = student
-    ? studentAttendance.find((a) => a.studentId === student.id)
-    : undefined;
-  const batch = student ? batches.find((b) => b.classNumber === student.class && b.sections.includes(student.section)) : undefined;
-  const startDate = batch?.startDate ?? student?.admissionDate ?? new Date().toISOString().slice(0, 10);
-  const records = Object.entries(marks).flatMap(([key, values]) => values.filter((m) => m.studentId === student?.id).map((m) => ({ date: key.split(':')[0], status: m.status })));
+  const batches = useBatches();
+  const attendance = student ? studentAttendance.find((a) => a.studentId === student.id) : undefined;
+  const batch = student ? batches.find((b) => b.classNumber === student.class) : undefined;
+  const startDate = batch?.startDate ?? student?.admissionDate ?? localISO();
+  const now = new Date();
+  const [cursor, setCursor] = useState({ year: now.getFullYear(), month: now.getMonth() });
+  const [selected, setSelected] = useState(localISO(now));
+
+  const records = useMemo(() => Object.entries(marks || {}).flatMap(([key, values]) =>
+    (values || [])
+      .filter((m) => m.studentId === student?.id)
+      .map((m) => ({ date: key.split(':')[0], status: m.status, markedAt: m.markedAt })),
+  ), [marks, student?.id]);
   const validRecords = records.filter((r) => r.date >= startDate);
+  const byDate = useMemo(() => {
+    const map = new Map<string, { status: 'present' | 'absent' | 'late'; markedAt?: string }>();
+    validRecords.forEach((r) => map.set(r.date, { status: r.status, markedAt: r.markedAt }));
+    return map;
+  }, [validRecords]);
+
   const presentDays = validRecords.filter((r) => r.status === 'present').length;
   const absentDays = validRecords.filter((r) => r.status === 'absent').length;
-  const halfDays = validRecords.filter((r) => r.status === 'late').length;
+  const lateDays = validRecords.filter((r) => r.status === 'late').length;
   const totalDays = validRecords.length;
-  const percentage = totalDays ? Math.round(((presentDays + halfDays) / totalDays) * 1000) / 10 : 0;
-  const now = new Date();
-  const statusByDate = new Map<string, 'present' | 'absent' | 'halfday'>();
-  validRecords.forEach((r) => statusByDate.set(r.date, r.status === 'late' ? 'halfday' : r.status));
-  const calendarDays = generateCalendarDays(now, statusByDate);
-  const monthName = now.toLocaleString('en-IN', { month: 'long', year: 'numeric' });
+  const percentage = totalDays ? Math.round(((presentDays + lateDays) / totalDays) * 1000) / 10 : 0;
+
+  const year = cursor.year;
+  const month = cursor.month;
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const calendarDays: { day: number; date: string; status: DayStatus }[] = [];
+  for (let i = 0; i < firstDay; i += 1) calendarDays.push({ day: 0, date: '', status: 'empty' });
+  const todayKey = localISO(now);
+  for (let d = 1; d <= daysInMonth; d += 1) {
+    const date = isoDay(year, month, d);
+    const marked = byDate.get(date);
+    let status: DayStatus = 'unmarked';
+    if (date > todayKey) status = 'future';
+    else if (marked) status = marked.status;
+    else if (new Date(year, month, d).getDay() === 0) status = 'holiday';
+    calendarDays.push({ day: d, date, status });
+  }
+
+  const monthName = new Date(year, month, 1).toLocaleString('en-IN', { month: 'long', year: 'numeric' });
+  const selectedMark = byDate.get(selected);
+  const selectedMeta = calendarDays.find((day) => day.date === selected);
+  const arrival = formatTime(selectedMark?.markedAt);
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">My Attendance</h1>
-        <p className="text-muted-foreground">Track your daily attendance record</p>
+        <p className="text-muted-foreground">{batch?.name || 'Your batch'} · date tap karke arrival time dekho</p>
       </div>
 
-      <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Card>
-          <CardContent className="px-4 pt-4 pb-4">
+          <CardContent className="px-4 pb-4 pt-4">
             <div className="flex items-center justify-between">
               <div className="space-y-1">
                 <p className="text-xs font-medium text-muted-foreground">Present</p>
-                <p className="text-2xl font-bold text-green-600">{presentDays}</p>
-                <p className="text-xs text-muted-foreground">days</p>
+                <p className="text-2xl font-bold text-yellow-600">{presentDays}</p>
               </div>
-              <div className="h-12 w-12 rounded-lg bg-green-100 flex items-center justify-center">
-                <CalendarCheck className="h-6 w-6 text-green-600" />
-              </div>
+              <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-yellow-100"><CalendarCheck className="h-6 w-6 text-yellow-600" /></div>
             </div>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="px-4 pt-4 pb-4">
+          <CardContent className="px-4 pb-4 pt-4">
             <div className="flex items-center justify-between">
               <div className="space-y-1">
                 <p className="text-xs font-medium text-muted-foreground">Absent</p>
-                <p className="text-2xl font-bold text-red-600">{absentDays}</p>
-                <p className="text-xs text-muted-foreground">days</p>
+                <p className="text-2xl font-bold text-green-600">{absentDays}</p>
               </div>
-              <div className="h-12 w-12 rounded-lg bg-red-100 flex items-center justify-center">
-                <CalendarX className="h-6 w-6 text-red-600" />
-              </div>
+              <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-green-100"><CalendarX className="h-6 w-6 text-green-600" /></div>
             </div>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="px-4 pt-4 pb-4">
+          <CardContent className="px-4 pb-4 pt-4">
             <div className="flex items-center justify-between">
               <div className="space-y-1">
-                <p className="text-xs font-medium text-muted-foreground">Half Day</p>
-                <p className="text-2xl font-bold text-yellow-600">{halfDays}</p>
-                <p className="text-xs text-muted-foreground">days</p>
+                <p className="text-xs font-medium text-muted-foreground">Late</p>
+                <p className="text-2xl font-bold text-red-600">{lateDays}</p>
               </div>
-              <div className="h-12 w-12 rounded-lg bg-yellow-100 flex items-center justify-center">
-                <CalendarMinus className="h-6 w-6 text-yellow-600" />
-              </div>
+              <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-red-100"><CalendarClock className="h-6 w-6 text-red-600" /></div>
             </div>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="px-4 pt-4 pb-4">
+          <CardContent className="px-4 pb-4 pt-4">
             <div className="flex items-center justify-between">
               <div className="space-y-1">
-                <p className="text-xs font-medium text-muted-foreground">Working Days</p>
+                <p className="text-xs font-medium text-muted-foreground">Marked days</p>
                 <p className="text-2xl font-bold">{totalDays}</p>
-                <p className="text-xs text-muted-foreground">this month</p>
               </div>
-              <div className="h-12 w-12 rounded-lg bg-blue-100 flex items-center justify-center">
-                <Calendar className="h-6 w-6 text-blue-600" />
-              </div>
+              <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-blue-100"><Calendar className="h-6 w-6 text-blue-600" /></div>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-base">Monthly Attendance</CardTitle>
-            <Badge variant="outline">{monthName}</Badge>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="mb-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-medium">Attendance Rate</span>
-              <span className="text-sm font-bold text-green-600">{attendance?.percentage ?? percentage}%</span>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle className="text-base">Monthly calendar</CardTitle>
+              <div className="flex items-center gap-2">
+                <button type="button" className="rounded-md border px-2 py-1 text-xs" onClick={() => setCursor((c) => c.month === 0 ? { year: c.year - 1, month: 11 } : { year: c.year, month: c.month - 1 })}>Prev</button>
+                <Badge variant="outline">{monthName}</Badge>
+                <button type="button" className="rounded-md border px-2 py-1 text-xs" onClick={() => setCursor((c) => c.month === 11 ? { year: c.year + 1, month: 0 } : { year: c.year, month: c.month + 1 })}>Next</button>
+              </div>
             </div>
-            <Progress value={attendance?.percentage ?? percentage} className="h-3" />
-          </div>
-
-          <div className="mt-6">
-            <div className="grid grid-cols-7 gap-1 mb-2">
+          </CardHeader>
+          <CardContent>
+            <div className="mb-4">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-sm font-medium">Attendance rate</span>
+                <span className="text-sm font-bold text-green-600">{attendance?.percentage ?? percentage}%</span>
+              </div>
+              <Progress value={attendance?.percentage ?? percentage} className="h-3" />
+            </div>
+            <div className="mb-2 grid grid-cols-7 gap-1">
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
-                <div key={d} className="text-center text-xs font-medium text-muted-foreground py-1">
-                  {d}
-                </div>
+                <div key={d} className="py-1 text-center text-xs font-medium text-muted-foreground">{d}</div>
               ))}
             </div>
-            <div className="grid grid-cols-7 gap-1">
-              {calendarDays.map((day, idx) => (
-                <div
-                  key={idx}
-                  className={`aspect-square flex items-center justify-center rounded-md text-xs font-medium ${
-                    day.status === 'empty' ? '' : statusColors[day.status]
-                  }`}
+            <div className="grid grid-cols-7 overflow-hidden rounded-xl border">
+              {calendarDays.map((day, idx) => day.status === 'empty' ? <div key={idx} className="min-h-12 bg-slate-50" /> : (
+                <button
+                  type="button"
+                  key={day.date}
+                  onClick={() => setSelected(day.date)}
+                  className={`flex min-h-12 w-full items-center justify-center text-sm font-bold ${statusColors[day.status]} ${selected === day.date ? 'outline outline-2 outline-offset-[-2px] outline-slate-900' : ''}`}
                 >
-                  {day.day > 0 ? day.day : ''}
-                </div>
+                  {day.day}
+                </button>
               ))}
             </div>
-          </div>
+            <div className="mt-4 flex flex-wrap gap-4 border-t pt-4">
+              <Legend color="bg-yellow-400" label="Present" />
+              <Legend color="bg-green-500" label="Absent" />
+              <Legend color="bg-red-500" label="Late" />
+              <Legend color="bg-gray-400" label="Sunday" />
+              <Legend color="bg-slate-200" label="Not marked" />
+            </div>
+          </CardContent>
+        </Card>
 
-          <div className="flex flex-wrap gap-4 mt-4 pt-4 border-t">
-            <div className="flex items-center gap-2">
-              <div className="h-3 w-3 rounded-sm bg-green-500" />
-              <span className="text-xs text-muted-foreground">Present</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="h-3 w-3 rounded-sm bg-red-500" />
-              <span className="text-xs text-muted-foreground">Absent</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="h-3 w-3 rounded-sm bg-yellow-400" />
-              <span className="text-xs text-muted-foreground">Half Day</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="h-3 w-3 rounded-sm bg-gray-300" />
-              <span className="text-xs text-muted-foreground">Holiday</span>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">
+              {new Date(`${selected}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <p>
+              Status:{' '}
+              <span className={`font-semibold ${selectedMark?.status === 'present' ? 'text-yellow-600' : selectedMark?.status === 'absent' ? 'text-green-600' : selectedMark?.status === 'late' ? 'text-red-600' : 'text-slate-500'}`}>
+                {selectedMark ? statusLabel[selectedMark.status] : statusLabel[selectedMeta?.status || 'unmarked']}
+              </span>
+            </p>
+            {selectedMark?.status === 'absent' && <p className="rounded-lg bg-green-50 p-3 text-green-900">Is din class mein absent mark hue.</p>}
+            {(selectedMark?.status === 'present' || selectedMark?.status === 'late') && (
+              <p className={`rounded-lg p-3 ${selectedMark.status === 'late' ? 'bg-red-50 text-red-800' : 'bg-yellow-50 text-yellow-900'}`}>
+                {selectedMark.status === 'late' ? 'Late pahunche' : 'Present'}
+                {arrival ? ` · ${arrival} baje attendance lagi` : ' · arrival time record nahi hai'}
+              </p>
+            )}
+            {!selectedMark && selectedMeta?.status === 'holiday' && <p className="text-muted-foreground">Sunday / holiday — attendance nahi leti.</p>}
+            {!selectedMark && selectedMeta?.status === 'future' && <p className="text-muted-foreground">Yeh date abhi aani hai.</p>}
+            {!selectedMark && selectedMeta?.status === 'unmarked' && <p className="text-muted-foreground">Is din teacher/admin ne attendance nahi lagayi.</p>}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Annual Summary</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4 sm:grid-cols-4">
-            <div className="text-center p-3 rounded-lg bg-muted">
-              <p className="text-2xl font-bold">{attendance?.totalPresent ?? '—'}</p>
-              <p className="text-xs text-muted-foreground">Total Present</p>
-            </div>
-            <div className="text-center p-3 rounded-lg bg-muted">
-              <p className="text-2xl font-bold">{attendance?.totalAbsent ?? '—'}</p>
-              <p className="text-xs text-muted-foreground">Total Absent</p>
-            </div>
-            <div className="text-center p-3 rounded-lg bg-muted">
-              <p className="text-2xl font-bold">{attendance?.totalDays ?? '—'}</p>
-              <p className="text-xs text-muted-foreground">Total Days</p>
-            </div>
-            <div className="text-center p-3 rounded-lg bg-muted">
-              <p className="text-2xl font-bold text-green-600">{attendance ? `${attendance.percentage}%` : '—'}</p>
-              <p className="text-xs text-muted-foreground">Annual %</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+function Legend({ color, label }: { color: string; label: string }) {
+  return (
+    <div className="flex items-center gap-2">
+      <div className={`h-3 w-3 rounded-sm ${color}`} />
+      <span className="text-xs text-muted-foreground">{label}</span>
     </div>
   );
 }

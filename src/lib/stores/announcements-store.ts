@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { createJSONStorage } from '@/lib/institute-storage';
-import { announcements as seed, type Announcement } from '@/data/announcements';
+import { type Announcement } from '@/data/announcements';
 import { nextPrefixedId, todayISO } from '@/lib/ids';
 
 interface AnnouncementsState {
@@ -16,7 +16,7 @@ interface AnnouncementsState {
 export const useAnnouncementsStore = create<AnnouncementsState>()(
   persist(
     (set, get) => ({
-      announcements: seed,
+      announcements: [],
       addAnnouncement: (input) => {
         const item: Announcement = {
           ...input,

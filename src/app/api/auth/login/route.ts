@@ -3,11 +3,13 @@ import { endpoint, sameOrigin, jsonBody, rateLimit, assert } from '@/lib/server/
 import { pool } from '@/lib/server/db';
 import { verifyPassword, hashPassword } from '@/lib/server/password';
 import { startSession, publicUser } from '@/lib/server/auth';
+import { ensureDemoLogins } from '@/lib/server/demo-accounts';
 
 const dummy = hashPassword('dummy-not-an-account-password');
 export async function POST(request: Request) {
   return endpoint(async () => {
     sameOrigin(request);
+    await ensureDemoLogins();
     const { email, password } = await jsonBody(request, z.object({ email: z.email().max(254), password: z.string().min(1).max(256) }).strict(), 4096);
     // Account throttling is persisted across app instances; no client-provided IP is trusted.
     await rateLimit(`login:${email.toLowerCase()}`, 10, 900);

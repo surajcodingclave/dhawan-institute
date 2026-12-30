@@ -23,10 +23,9 @@ import {
 } from 'lucide-react';
 
 function getSubmissionStudents(assignment: Assignment, students: { id: string; name: string; rollNo: number; class: number; section: string; status: string }[]) {
-  const classNum = parseInt(assignment.class.split('-')[0]);
-  const section = assignment.class.split('-')[1];
+  const classNum = parseInt(assignment.class.split('-')[0], 10);
   const classStudents = students.filter(
-    (s) => s.class === classNum && s.section === section && s.status === 'active'
+    (s) => s.class === classNum && s.status === 'active'
   );
   const submitted = classStudents.slice(0, assignment.submissions);
   const pending = classStudents.slice(assignment.submissions);
@@ -68,9 +67,8 @@ export default function TeacherAssignmentsPage() {
   };
 
   const classStudentCount = (classLabel: string) => {
-    const classNum = parseInt(classLabel.split('-')[0]);
-    const section = classLabel.split('-')[1];
-    return students.filter((s) => s.class === classNum && s.section === section && s.status === 'active').length;
+    const classNum = parseInt(classLabel.split('-')[0], 10);
+    return students.filter((s) => s.class === classNum && s.status === 'active').length;
   };
 
   const handleViewSubmissions = (assignment: Assignment) => {
@@ -295,7 +293,7 @@ export default function TeacherAssignmentsPage() {
                     <SelectValue placeholder="Select Batch" />
                   </SelectTrigger>
                   <SelectContent>
-                    {assignedBatches.flatMap((batch) => batch.sections.map((sec) => <SelectItem key={`${batch.id}-${sec}`} value={`${batch.classNumber}-${sec}`}>{batch.name} ({sec})</SelectItem>))}
+                    {assignedBatches.map((batch) => <SelectItem key={batch.id} value={String(batch.classNumber)}>{batch.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
@@ -306,7 +304,7 @@ export default function TeacherAssignmentsPage() {
                     <SelectValue placeholder="Select Subject" />
                   </SelectTrigger>
                   <SelectContent>
-                    {(assignedBatches.find((batch) => `${batch.classNumber}-${batch.sections[0]}` === assignClass)?.subjects ?? ['Mathematics']).map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}
+                    {(assignedBatches.find((batch) => String(batch.classNumber) === assignClass)?.subjects ?? ['Mathematics']).map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
@@ -385,7 +383,7 @@ export default function TeacherAssignmentsPage() {
                     <SelectValue placeholder="Select Batch" />
                   </SelectTrigger>
                   <SelectContent>
-                    {assignedBatches.flatMap((batch) => batch.sections.map((sec) => <SelectItem key={`${batch.id}-${sec}`} value={`${batch.classNumber}-${sec}`}>{batch.name} ({sec})</SelectItem>))}
+                    {assignedBatches.map((batch) => <SelectItem key={batch.id} value={String(batch.classNumber)}>{batch.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>

@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { createJSONStorage } from '@/lib/institute-storage';
-import { assignments as seed, type Assignment, type AssignmentSubmission } from '@/data/assignments';
+import { type Assignment, type AssignmentSubmission } from '@/data/assignments';
 import { nextPrefixedId, todayISO } from '@/lib/ids';
 
 interface AssignmentsState {
@@ -18,7 +18,7 @@ interface AssignmentsState {
 export const useAssignmentsStore = create<AssignmentsState>()(
   persist(
     (set, get) => ({
-      assignments: seed,
+      assignments: [],
       submissions: [],
       addAssignment: (input) => {
         const item: Assignment = {

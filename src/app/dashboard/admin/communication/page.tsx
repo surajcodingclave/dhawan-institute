@@ -9,10 +9,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useAuthStore } from '@/lib/store';
+import { useBatches } from '@/hooks/use-batches';
 import { useMessagesStore } from '@/lib/stores/messages-store';
 import { useStudentsStore } from '@/lib/stores/students-store';
 import { useTeachersStore } from '@/lib/stores/teachers-store';
 import { useFamiliesStore } from '@/lib/stores/families-store';
+import { useAnnouncementsStore } from '@/lib/stores/announcements-store';
 import { Send, MessageSquare, Mail, Phone, Clock, FileText, CheckCircle2, AlertCircle, Loader2, Radio } from 'lucide-react';
 
 const channelIcons: Record<string, typeof Mail> = {
@@ -31,33 +34,43 @@ const recipientLabels: Record<string, string> = {
 };
 
 export default function CommunicationPage() {
+  const user = useAuthStore((s) => s.user);
   const messages = useMessagesStore((s) => s.messages);
   const templates = useMessagesStore((s) => s.templates);
   const sendMessage = useMessagesStore((s) => s.sendMessage);
+  const addAnnouncement = useAnnouncementsStore((s) => s.addAnnouncement);
   const students = useStudentsStore((s) => s.students);
   const teachers = useTeachersStore((s) => s.teachers);
   const families = useFamiliesStore((s) => s.families);
+  const batches = useBatches();
 
   const [recipient, setRecipient] = useState('all-students');
   const [channel, setChannel] = useState('sms');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [schedule, setSchedule] = useState('now');
+  const [batchNumber, setBatchNumber] = useState('');
+  const [studentId, setStudentId] = useState('');
 
   const channelLabel = channel === 'sms' ? 'SMS' : channel === 'whatsapp' ? 'WhatsApp' : channel === 'email' ? 'Email' : 'Push Notification';
+  const faculty = teachers.filter((t) => t.staffType !== 'staff' && t.status !== 'inactive');
+  const activeStudents = students.filter((s) => s.status !== 'inactive');
+  const batch = batches.find((item) => String(item.classNumber) === batchNumber);
+  const batchStudents = activeStudents.filter((s) => s.class === batch?.classNumber);
+  const selectedStudent = activeStudents.find((s) => s.id === studentId);
 
   const recipientCounts = useMemo(
     () => ({
-      'all-students': students.length,
+      'all-students': activeStudents.length,
       'all-parents': families.length,
-      'all-teachers': teachers.length,
-      'class-wise': students.filter((s) => s.class === 10).length || students.length,
-      individual: 1,
+      'all-teachers': faculty.length,
+      'class-wise': batchStudents.length,
+      individual: selectedStudent ? 1 : 0,
     }),
-    [students, families, teachers]
+    [activeStudents.length, families.length, faculty.length, batchStudents.length, selectedStudent]
   );
 
-  const count = recipientCounts[recipient as keyof typeof recipientCounts] ?? students.length;
+  const count = recipientCounts[recipient as keyof typeof recipientCounts] ?? 0;
 
   const applyTemplate = (t: (typeof templates)[0]) => {
     setSubject(t.subject);
@@ -69,16 +82,47 @@ export default function CommunicationPage() {
       toast.error('Subject and message are required.');
       return;
     }
+    if (recipient === 'class-wise' && !batch) {
+      toast.error('Class-wise ke liye batch choose karo.');
+      return;
+    }
+    if (recipient === 'individual' && !selectedStudent) {
+      toast.error('Individual message ke liye student choose karo.');
+      return;
+    }
+    if (!count) {
+      toast.error('Is group mein koi recipient nahi hai.');
+      return;
+    }
+    const to = recipient === 'class-wise'
+      ? `${batch?.name} students`
+      : recipient === 'individual'
+        ? selectedStudent!.name
+        : recipientLabels[recipient] ?? 'All Students';
     sendMessage({
-      to: recipientLabels[recipient] ?? 'All Students',
-      recipient: recipientLabels[recipient] ?? 'All Students',
+      to,
+      recipient: to,
       recipientCount: count,
       subject: subject.trim(),
       body: message.trim(),
-      channel: channelLabel,
+      channel: `${channelLabel} + Portal`,
       senderRole: 'admin',
+      senderId: user?.id,
+      audience: recipient,
+      classNumber: batch?.classNumber,
+      studentId: selectedStudent?.id,
+      familyId: selectedStudent?.familyId || undefined,
     });
-    toast.success(schedule === 'now' ? 'Message sent' : 'Message scheduled');
+    if (recipient === 'all-students' || recipient === 'all-parents' || recipient === 'all-teachers') {
+      addAnnouncement({
+        title: subject.trim(),
+        content: message.trim(),
+        category: 'General',
+        priority: 'High',
+        audience: recipient === 'all-teachers' ? 'Teachers' : recipient === 'all-parents' ? 'Parents' : 'Students',
+      });
+    }
+    toast.success(`Portal par ${count} recipient(s) ko message mil gaya (${to}).`);
     setSubject('');
     setMessage('');
   };
@@ -114,8 +158,26 @@ export default function CommunicationPage() {
                     <SelectItem value="individual">Individual</SelectItem>
                   </SelectContent>
                 </Select>
-                <p className="text-[11px] text-muted-foreground">{count.toLocaleString()} recipient(s)</p>
+                <p className="text-[11px] text-muted-foreground">{count.toLocaleString()} recipient(s) on portal</p>
               </div>
+              {recipient === 'class-wise' && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="comm-batch">Batch</Label>
+                  <select id="comm-batch" className="w-full rounded-lg border bg-white p-2 text-sm" value={batchNumber} onChange={(e) => setBatchNumber(e.target.value)}>
+                    <option value="">Select batch</option>
+                    {batches.map((item) => <option key={item.id} value={item.classNumber}>{item.name}</option>)}
+                  </select>
+                </div>
+              )}
+              {recipient === 'individual' && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="comm-student">Student</Label>
+                  <select id="comm-student" className="w-full rounded-lg border bg-white p-2 text-sm" value={studentId} onChange={(e) => setStudentId(e.target.value)}>
+                    <option value="">Select student</option>
+                    {activeStudents.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </select>
+                </div>
+              )}
 
               <div className="space-y-1.5">
                 <Label>Channel</Label>

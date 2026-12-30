@@ -12,6 +12,12 @@ export interface SentMessage {
   pending: number;
   failed: number;
   senderRole: string;
+  audience?: string;
+  familyId?: string;
+  studentId?: string;
+  classNumber?: number;
+  senderId?: string;
+  recipientId?: string;
 }
 
 export interface MessageTemplate {

@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { createJSONStorage } from '@/lib/institute-storage';
-import { sentMessages as seed, messageTemplates as templatesSeed, type SentMessage, type MessageTemplate } from '@/data/messages';
+import { type SentMessage, type MessageTemplate } from '@/data/messages';
 import { nextPrefixedId, todayISO } from '@/lib/ids';
 
 interface MessagesState {
@@ -15,8 +15,8 @@ interface MessagesState {
 export const useMessagesStore = create<MessagesState>()(
   persist(
     (set, get) => ({
-      messages: seed,
-      templates: templatesSeed,
+      messages: [],
+      templates: [],
       sendMessage: (input) => {
         const count = input.recipientCount || 1;
         const message: SentMessage = {
@@ -27,6 +27,12 @@ export const useMessagesStore = create<MessagesState>()(
           body: input.body,
           channel: input.channel,
           senderRole: input.senderRole,
+          audience: input.audience,
+          familyId: input.familyId,
+          studentId: input.studentId,
+          classNumber: input.classNumber,
+          senderId: input.senderId,
+          recipientId: input.recipientId,
           id: nextPrefixedId('MSG', get().messages.map((m) => m.id)),
           date: input.date ?? todayISO(),
           status: 'Delivered',

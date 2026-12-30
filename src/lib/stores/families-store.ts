@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { createJSONStorage } from '@/lib/institute-storage';
-import { families as seed, siblingDiscountPolicy, type Family, type SiblingDiscountTier } from '@/data/families';
+import { siblingDiscountPolicy, type Family, type SiblingDiscountTier } from '@/data/families';
 import { nextPrefixedId } from '@/lib/ids';
 
 interface FamiliesState {
@@ -19,7 +19,7 @@ interface FamiliesState {
 export const useFamiliesStore = create<FamiliesState>()(
   persist(
     (set, get) => ({
-      families: seed,
+      families: [],
       policy: siblingDiscountPolicy,
       addFamily: (input) => {
         const id = input.id ?? nextPrefixedId('FAM', get().families.map((f) => f.id));

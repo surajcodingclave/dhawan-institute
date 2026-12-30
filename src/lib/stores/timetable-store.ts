@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { createJSONStorage } from '@/lib/institute-storage';
-import { periods as periodSeed, classTimetable as timetableSeed, type Period, type ClassTimetable, type TimetableSlot } from '@/data/timetable';
+import { type Period, type ClassTimetable, type TimetableSlot } from '@/data/timetable';
 
 interface TimetableState {
   periods: Period[];
@@ -17,8 +17,8 @@ interface TimetableState {
 export const useTimetableStore = create<TimetableState>()(
   persist(
     (set, get) => ({
-      periods: periodSeed,
-      timetables: [timetableSeed],
+      periods: [],
+      timetables: [],
       updateSlot: (classNum, section, day, periodNo, slot) =>
         set({
           timetables: get().timetables.map((tt) => {

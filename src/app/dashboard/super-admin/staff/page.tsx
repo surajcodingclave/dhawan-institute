@@ -1,5 +1,6 @@
 'use client';
 
+import { RevealLogin } from '../reveal-login';
 import { useMemo, useState } from 'react';
 import { useDirectory } from '../use-directory';
 import type { Teacher } from '@/data/teachers';
@@ -11,7 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { downloadCsv } from '@/lib/export';
 import { RefreshCw, Download, Eye, Users, ArrowUpDown } from 'lucide-react';
 
-type Row = Partial<Teacher> & { key: string; id: string; name: string; instituteId: string; institute: string; role: string; accountStatus: string; batchKeys: string[]; batchNames: string[] };
+type Row = Partial<Teacher> & { accountId?: string; loginEmail?: string; key: string; id: string; name: string; instituteId: string; institute: string; role: string; accountStatus: string; batchKeys: string[]; batchNames: string[] };
 const defaults = { institute: 'all', batch: 'all' };
 
 export default function StaffDirectory() {
@@ -32,12 +33,12 @@ export default function StaffDirectory() {
       const institute = school.name;
       const linked = accounts.filter((a) => a.instituteId === instituteId && ['teacher', 'accountant', 'librarian'].includes(a.role));
       for (const teacher of teachers) {
-        const account = linked.find((a) => a.teacherId === teacher.id || (!!teacher.email && a.email.toLowerCase() === teacher.email.toLowerCase()));
+        const account = linked.find((a) => a.teacherId === teacher.id) ?? linked.find((a) => !a.teacherId && (!!teacher.email && a.email.toLowerCase() === teacher.email.toLowerCase()));
         const assigned = new Set([...(teacher.batchNumbers || []), ...timetables.filter((t) => t.schedule.some((day) => day.slots.some((slot) => slot.teacherId === teacher.id))).map((t) => t.class)]);
-        output.push({ ...teacher, key: `${instituteId}:${teacher.id}`, instituteId, institute, role: teacher.staffType === 'staff' ? 'Staff' : 'Teacher', accountStatus: teacher.status === 'inactive' || account?.status === 'Inactive' ? 'Inactive' : 'Active', batchKeys: [...assigned].map((n) => `${instituteId}:${n}`), batchNames: [...assigned].map((n) => batches.find((b) => b.classNumber === n)?.name || `Batch ${n}`) });
+        output.push({ ...teacher, accountId: account?.id, loginEmail: account?.email, key: `${instituteId}:${teacher.id}`, instituteId, institute, role: teacher.staffType === 'staff' ? 'Staff' : 'Teacher', accountStatus: teacher.status === 'inactive' || account?.status === 'Inactive' ? 'Inactive' : 'Active', batchKeys: [...assigned].map((n) => `${instituteId}:${n}`), batchNames: [...assigned].map((n) => batches.find((b) => b.classNumber === n)?.name || `Batch ${n}`) });
       }
-      for (const account of linked.filter((a) => !teachers.some((t) => t.id === a.teacherId || (!!t.email && t.email.toLowerCase() === a.email.toLowerCase())))) {
-        output.push({ key: `${instituteId}:account:${account.id}`, id: account.id, name: account.name, email: account.email, instituteId, institute, role: account.role === 'teacher' ? 'Teacher' : account.role === 'accountant' ? 'Accountant' : 'Librarian', accountStatus: account.status, batchKeys: [], batchNames: [] });
+      for (const account of linked.filter((a) => !teachers.some((t) => t.id === a.teacherId || (!a.teacherId && !!t.email && t.email.toLowerCase() === a.email.toLowerCase())))) {
+        output.push({ key: `${instituteId}:account:${account.id}`, id: account.id, accountId: account.id, loginEmail: account.email, name: account.name, email: account.email, instituteId, institute, role: account.role === 'teacher' ? 'Teacher' : account.role === 'accountant' ? 'Accountant' : 'Librarian', accountStatus: account.status, batchKeys: [], batchNames: [] });
       }
     }
     return output;
@@ -57,6 +58,16 @@ export default function StaffDirectory() {
       {select('institute', 'Institutes', [...new Map(rows.map((r) => [r.instituteId, r.institute])).entries()])}{select('batch', 'Batches', batchOptions)}
     </div><Button variant="ghost" size="sm" onClick={() => { setFilters(defaults); setPage(1); }}>Reset filters</Button></section>
     <div className="rounded-2xl border bg-white overflow-hidden"><Table><TableHeader className="bg-slate-50"><TableRow><TableHead><button className="flex gap-2 items-center" onClick={() => setAscending(!ascending)}>Staff member<ArrowUpDown className="h-3 w-3" /></button></TableHead><TableHead>Institute</TableHead><TableHead>Role / Department</TableHead><TableHead>Batches</TableHead><TableHead>Contact</TableHead><TableHead>Status</TableHead><TableHead>Profile</TableHead></TableRow></TableHeader><TableBody>{filtered.slice((current - 1) * size, current * size).map((row) => <TableRow key={row.key} className="hover:bg-indigo-50/50"><TableCell><button className="text-left" onClick={() => setSelected(row)}><p className="font-semibold text-indigo-800">{row.name}</p><p className="text-xs text-slate-500">{row.employeeId || row.id}</p></button></TableCell><TableCell>{row.institute}</TableCell><TableCell>{row.role}<p className="text-xs text-slate-500">{row.department || 'Not provided'}</p></TableCell><TableCell className="max-w-xs whitespace-normal">{row.batchNames.join(', ') || 'Not assigned'}</TableCell><TableCell>{row.email || '—'}<p className="text-xs text-slate-500">{row.phone || '—'}</p></TableCell><TableCell><span className={`rounded-full px-2 py-1 text-xs font-medium ${row.accountStatus === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>{row.accountStatus}</span></TableCell><TableCell><Button variant="ghost" size="sm" aria-label={`View ${row.name}`} onClick={() => setSelected(row)}><Eye className="h-4 w-4" /></Button></TableCell></TableRow>)}{!filtered.length && <TableRow><TableCell colSpan={7} className="py-12 text-center text-slate-500"><Users className="mx-auto mb-3 h-8 w-8" />{loaded ? 'No staff match these filters. Add staff from an institute admin panel.' : 'Loading staff directory…'}</TableCell></TableRow>}</TableBody></Table><footer className="flex flex-wrap items-center justify-between gap-3 border-t p-4 text-xs text-slate-500"><p aria-live="polite">{filtered.length} matching records · Page {current} of {pages}</p><div className="flex gap-2 items-center"><select aria-label="Rows per page" className="rounded border p-2" value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(1); }}>{[10, 25, 50].map((n) => <option key={n} value={n}>{n} rows</option>)}</select><Button size="sm" variant="outline" disabled={current === 1} onClick={() => setPage(current - 1)}>Previous</Button><Button size="sm" variant="outline" disabled={current === pages} onClick={() => setPage(current + 1)}>Next</Button></div></footer></div>
-    <Dialog open={!!selected} onOpenChange={(open) => { if (!open) setSelected(null); }}><DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto"><DialogHeader><DialogTitle>{selected?.name}</DialogTitle><DialogDescription>Complete staff profile · {selected?.institute}</DialogDescription></DialogHeader>{selected && <dl className="grid gap-4 sm:grid-cols-2">{Object.entries({ 'Record ID': selected.id, 'Employee ID': selected.employeeId, Institute: selected.institute, 'Institute ID': selected.instituteId, Role: selected.role, Status: selected.accountStatus, Designation: selected.designation, Department: selected.department, Subjects: selected.subjects?.join(', '), Batches: selected.batchNames.join(', '), Qualification: selected.qualification, 'Experience (years)': selected.experience, Phone: selected.phone, Email: selected.email, 'Joining date': selected.joiningDate, 'Monthly salary (INR)': selected.salary?.toLocaleString('en-IN') }).map(([label, value]) => <div key={label} className="rounded-lg border bg-slate-50 p-3"><dt className="text-xs text-slate-500">{label}</dt><dd className="mt-1 break-words text-sm font-medium">{value === undefined || value === '' ? 'Not provided' : value}</dd></div>)}</dl>}</DialogContent></Dialog>
+    <Dialog open={!!selected} onOpenChange={(open) => { if (!open) setSelected(null); }}><DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto"><DialogHeader><DialogTitle>{selected?.name}</DialogTitle><DialogDescription>Complete staff profile · {selected?.institute}</DialogDescription></DialogHeader>
+      {selected && <section className="space-y-3 rounded-xl border border-indigo-100 bg-indigo-50/50 p-4 text-sm">
+        <h3 className="font-semibold">Portal login</h3>
+        {selected.accountId ? <>
+          <div><p className="text-xs text-slate-500">Login email</p>
+            <p className="select-all break-all font-medium text-indigo-700">{selected.loginEmail}</p></div>
+          <p className="break-all text-xs text-slate-600">Account ID · {selected.accountId}</p>
+          <RevealLogin key={selected.accountId} id={selected.accountId}/>
+        </> : <p>No linked login account.</p>}
+      </section>}
+      {selected && <dl className="grid gap-4 sm:grid-cols-2">{Object.entries({ 'Record ID': selected.id, 'Employee ID': selected.employeeId, Institute: selected.institute, 'Institute ID': selected.instituteId, Role: selected.role, Status: selected.accountStatus, Designation: selected.designation, Department: selected.department, Subjects: selected.subjects?.join(', '), Batches: selected.batchNames.join(', '), Qualification: selected.qualification, 'Experience (years)': selected.experience, Phone: selected.phone, Email: selected.email, 'Joining date': selected.joiningDate, 'Monthly salary (INR)': selected.salary?.toLocaleString('en-IN') }).map(([label, value]) => <div key={label} className="rounded-lg border bg-slate-50 p-3"><dt className="text-xs text-slate-500">{label}</dt><dd className="mt-1 break-words text-sm font-medium">{value === undefined || value === '' ? 'Not provided' : value}</dd></div>)}</dl>}</DialogContent></Dialog>
   </div>;
 }

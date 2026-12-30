@@ -5,6 +5,7 @@ import type { PoolClient } from 'pg';
 import type { AuthUser } from '@/lib/types';
 import { assert } from './http';
 import { hashPassword } from './password';
+import { managedLoginRoles, sealAdminPassword } from './secrets';
 import { publicUser } from './auth';
 import { document } from './documents';
 import { rows } from '@/lib/module-contracts';
@@ -22,6 +23,7 @@ export async function insertAccount(client: PoolClient, input: z.infer<typeof ac
   const id = randomUUID();
   const { password, status, role, email, instituteId: _institute, ...profile } = input;
   void _institute;
+  if (managedLoginRoles.includes(role)) Object.assign(profile, { sealedPassword: sealAdminPassword(id, password!) });
   const result = await client.query('INSERT INTO app_users(id,email,password_hash,role,institute_id,active,profile) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *', [id, email, await hashPassword(password!), role, instituteId, status === 'Active', JSON.stringify(profile)]);
   return accountDTO(result.rows[0]);
 }

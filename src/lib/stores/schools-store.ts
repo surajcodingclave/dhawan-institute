@@ -3,7 +3,7 @@
 import '@/lib/fresh-start';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { schools as seed, type SchoolCampus } from '@/data/schools';
+import { type SchoolCampus } from '@/data/schools';
 import { nextPrefixedId } from '@/lib/ids';
 
 interface SchoolsState {
@@ -17,7 +17,7 @@ interface SchoolsState {
 export const useSchoolsStore = create<SchoolsState>()(
   persist(
     (set, get) => ({
-      schools: seed,
+      schools: [],
       setSchools: (schools) => set({ schools }),
       addSchool: (input) => {
         const school: SchoolCampus = {

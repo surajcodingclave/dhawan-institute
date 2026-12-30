@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuthStore } from '@/lib/store';
+import { rehydrateAppStores } from '@/lib/stores/hydrate';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { DashboardSidebar } from '@/components/dashboard/dashboard-sidebar';
@@ -22,6 +23,7 @@ export default function DashboardLayout({
   const setHasHydrated = useAuthStore((s) => s.setHasHydrated);
   const login = useAuthStore((s) => s.login);
   const logout = useAuthStore((s) => s.logout);
+  const [dataReady, setDataReady] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -47,8 +49,15 @@ export default function DashboardLayout({
     if (hasHydrated && isAuthenticated && user && !permitted) router.replace(`/dashboard/${user.role}`);
   }, [hasHydrated, isAuthenticated, user, permitted, router]);
 
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let cancelled = false;
+    rehydrateAppStores().then(() => { if (!cancelled) setDataReady(true); });
+    return () => { cancelled = true; };
+  }, [isAuthenticated]);
+
   // Show loader while hydrating from localStorage OR while redirecting
-  if (!hasHydrated || !isAuthenticated || !permitted) {
+  if (!hasHydrated || !isAuthenticated || !permitted || !dataReady) {
     return (
       <div className="flex h-screen items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />

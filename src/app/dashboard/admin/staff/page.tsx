@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { RevealLogin } from '@/app/dashboard/super-admin/reveal-login';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -16,7 +17,9 @@ import { downloadCsv } from '@/lib/export';
 import { todayISO } from '@/lib/ids';
 import type { Teacher } from '@/data/teachers';
 import { useBatches } from '@/hooks/use-batches';
-import { Users, GraduationCap, UserMinus, UserPlus, Search, Download, Eye, Pencil, Trash2 } from 'lucide-react';
+import { Check, Copy, GraduationCap, KeyRound, Mail, Phone, Search, Download, Eye, Pencil, Trash2, UserMinus, UserPlus, Users } from 'lucide-react';
+
+type PortalAccount = { id: string; email: string; role: string; teacherId?: string; status?: string };
 
 type TeacherForm = {
   batchNumbers: number[];
@@ -70,6 +73,17 @@ export default function StaffPage() {
   const [editing, setEditing] = useState<Teacher | null>(null);
   const [deleting, setDeleting] = useState<Teacher | null>(null);
   const [form, setForm] = useState<TeacherForm>(emptyForm);
+  const [accounts, setAccounts] = useState<PortalAccount[]>([]);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch('/api/users', { credentials: 'include', cache: 'no-store' }).then(async (response) => {
+      if (response.ok) {
+        const result = await response.json() as { users?: PortalAccount[] };
+        setAccounts(result.users ?? []);
+      }
+    }).catch(() => undefined);
+  }, [teachers.length]);
 
   const departments = [...new Set(teachers.map((t) => t.department))];
 
@@ -92,6 +106,20 @@ export default function StaffPage() {
       .join('')
       .toUpperCase()
       .slice(0, 2);
+
+  const accountFor = (teacher: Teacher) =>
+    accounts.find((account) => account.teacherId === teacher.id)
+    || accounts.find((account) => ['teacher', 'accountant', 'librarian'].includes(account.role) && account.email?.toLowerCase() === teacher.email.toLowerCase());
+
+  const copyText = async (label: string, value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedField(label);
+      window.setTimeout(() => setCopiedField((current) => current === label ? null : current), 2000);
+    } catch {
+      toast.error('Clipboard unavailable');
+    }
+  };
 
   const openAdd = () => {
     setEditing(null);
@@ -150,6 +178,8 @@ export default function StaffPage() {
       const result = await response.json().catch(() => null) as { staff?: Teacher; error?: string } | null;
       if (!response.ok || !result?.staff) { toast.error(result?.error || 'Could not create staff login'); return; }
       addTeacher(result.staff);
+      const created = result as { staff?: Teacher; account?: PortalAccount };
+      if (created.account) setAccounts((list) => [...list, created.account!]);
       toast.success(`Added ${payload.name}`);
     }
     setFormOpen(false);
@@ -292,69 +322,108 @@ export default function StaffPage() {
         </CardContent>
       </Card>
 
-      <Dialog open={!!viewTeacher} onOpenChange={(open) => { if (!open) setViewTeacher(null); }}>
-        <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Staff Profile</DialogTitle>
-            <DialogDescription>Complete details for {viewTeacher?.name}</DialogDescription>
-          </DialogHeader>
-          {viewTeacher && (
-            <div className="space-y-5">
-              <div className="flex items-center gap-4">
-                <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center text-lg font-semibold text-muted-foreground">
+      <Dialog open={!!viewTeacher} onOpenChange={(open) => { if (!open) { setViewTeacher(null); setCopiedField(null); } }}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto border-0 bg-gradient-to-b from-blue-950 via-indigo-950 to-slate-950 p-0 text-white shadow-2xl sm:max-w-xl [&_[data-slot=dialog-close]]:text-white [&_[data-slot=dialog-close]]:hover:bg-white/10">
+          <DialogHeader className="space-y-4 border-b border-white/10 px-6 pb-6 pt-6">
+            {viewTeacher && (
+              <div className="flex items-start gap-4">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-indigo-500 text-lg font-semibold shadow-lg shadow-indigo-500/30">
                   {getInitials(viewTeacher.name)}
                 </div>
-                <div>
-                  <p className="text-lg font-semibold">{viewTeacher.name}</p>
-                  <p className="text-sm text-muted-foreground">{viewTeacher.department}</p>
-                  <Badge
-                    variant={viewTeacher.designation === 'PGT' ? 'default' : viewTeacher.designation === 'TGT' ? 'secondary' : 'outline'}
-                    className="mt-1"
-                  >
-                    {viewTeacher.designation}
-                  </Badge>
+                <div className="min-w-0">
+                  <DialogTitle className="text-2xl text-white">{viewTeacher.name}</DialogTitle>
+                  <DialogDescription className="mt-1 text-indigo-200">
+                    {viewTeacher.staffType === 'staff' ? 'Non-teaching staff' : 'Teacher'} · {viewTeacher.department}
+                  </DialogDescription>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-medium text-sky-200">{viewTeacher.designation}</span>
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${viewTeacher.status === 'inactive' ? 'bg-red-500/20 text-red-200' : 'bg-emerald-500/20 text-emerald-200'}`}>{viewTeacher.status === 'inactive' ? 'Inactive' : 'Active'}</span>
+                  </div>
                 </div>
               </div>
+            )}
+          </DialogHeader>
+          {viewTeacher && (() => {
+            const login = accountFor(viewTeacher);
+            const loginId = login?.email || viewTeacher.email;
+            return (
+              <div className="space-y-4 px-6 py-5">
+                <section className="rounded-2xl border border-sky-400/30 bg-sky-500/10 p-4 shadow-inner">
+                  <div className="mb-3 flex items-center gap-2">
+                    <KeyRound className="h-4 w-4 text-sky-300" />
+                    <h4 className="text-sm font-semibold uppercase tracking-wide text-sky-200">Portal login</h4>
+                  </div>
+                  <div className="space-y-3">
+                    <div className="rounded-xl bg-black/20 p-3">
+                      <p className="text-[11px] uppercase tracking-wide text-indigo-300">Login ID / email</p>
+                      <div className="mt-1 flex items-center justify-between gap-2">
+                        <p className="select-all break-all font-mono text-sm text-white">{loginId || 'Not assigned'}</p>
+                        {loginId && (
+                          <button type="button" className="shrink-0 rounded-full bg-white/10 p-2 text-sky-200 transition hover:bg-white/20" onClick={() => copyText('login', loginId)} aria-label="Copy login ID">
+                            {copiedField === 'login' ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    {login ? (
+                      <div className="rounded-xl bg-white p-3 text-slate-900 [&_button]:rounded-full [&_details]:text-indigo-800 [&_input]:border-indigo-200 [&_label]:text-slate-600">
+                        <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-indigo-500">Password</p>
+                        <RevealLogin key={login.id} id={login.id} />
+                      </div>
+                    ) : (
+                      <p className="rounded-xl bg-black/20 p-3 text-sm text-indigo-200">No linked portal account. Add this staff again with a password, or create a login from Users.</p>
+                    )}
+                  </div>
+                </section>
 
-              <div>
-                <h4 className="text-sm font-semibold mb-2 text-muted-foreground uppercase tracking-wide">Employment Details</h4>
-                <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
-                  <div><span className="text-muted-foreground">Employee ID:</span> <span className="font-medium">{viewTeacher.employeeId}</span></div>
-                  <div><span className="text-muted-foreground">Designation:</span> <span className="font-medium">{viewTeacher.designation}</span></div>
-                  <div><span className="text-muted-foreground">Department:</span> <span className="font-medium">{viewTeacher.department}</span></div>
-                  <div><span className="text-muted-foreground">Experience:</span> <span className="font-medium">{viewTeacher.experience} years</span></div>
-                  <div><span className="text-muted-foreground">Joining Date:</span> <span className="font-medium">{new Date(viewTeacher.joiningDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span></div>
-                  <div><span className="text-muted-foreground">Salary:</span> <span className="font-medium">&#8377;{viewTeacher.salary.toLocaleString('en-IN')}/month</span></div>
-                </div>
-              </div>
-
-              <div>
-                <h4 className="text-sm font-semibold mb-2 text-muted-foreground uppercase tracking-wide">Qualifications</h4>
-                <p className="text-sm font-medium">{viewTeacher.qualification}</p>
-              </div>
-
-              <div>
-                <h4 className="text-sm font-semibold mb-2 text-muted-foreground uppercase tracking-wide">Subjects Taught</h4>
-                <div className="flex flex-wrap gap-1.5">
-                  {viewTeacher.subjects.map((sub) => (
-                    <Badge key={sub} variant="secondary">{sub}</Badge>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {[
+                    ['Employee ID', viewTeacher.employeeId],
+                    ['Experience', `${viewTeacher.experience} years`],
+                    ['Joining date', new Date(viewTeacher.joiningDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })],
+                    ['Salary', `₹${viewTeacher.salary.toLocaleString('en-IN')}/month`],
+                  ].map(([label, value]) => (
+                    <div key={label} className="rounded-2xl border border-white/10 bg-white/5 p-3 transition hover:border-sky-400/40 hover:bg-white/10">
+                      <p className="text-[11px] uppercase tracking-wide text-indigo-300">{label}</p>
+                      <p className="mt-1 text-sm font-medium">{value}</p>
+                    </div>
                   ))}
                 </div>
-              </div>
 
-              <div>
-                <h4 className="text-sm font-semibold mb-2 text-muted-foreground uppercase tracking-wide">Contact Information</h4>
-                <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
-                  <div><span className="text-muted-foreground">Phone:</span> <span className="font-medium">{viewTeacher.phone}</span></div>
-                  <div><span className="text-muted-foreground">Email:</span> <span className="font-medium">{viewTeacher.email}</span></div>
+                <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                  <p className="text-[11px] uppercase tracking-wide text-indigo-300">Qualification</p>
+                  <p className="mt-1 text-sm">{viewTeacher.qualification || 'Not provided'}</p>
+                  <p className="mt-3 text-[11px] uppercase tracking-wide text-indigo-300">Subjects</p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {viewTeacher.subjects.length ? viewTeacher.subjects.map((sub) => (
+                      <span key={sub} className="rounded-full bg-indigo-500/30 px-2.5 py-1 text-xs text-indigo-100">{sub}</span>
+                    )) : <span className="text-sm text-indigo-200">None assigned</span>}
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3">
+                    <Phone className="h-4 w-4 text-sky-300" />
+                    <div>
+                      <p className="text-[11px] uppercase tracking-wide text-indigo-300">Phone</p>
+                      <p className="text-sm">{viewTeacher.phone || '—'}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3">
+                    <Mail className="h-4 w-4 text-sky-300" />
+                    <div className="min-w-0">
+                      <p className="text-[11px] uppercase tracking-wide text-indigo-300">Contact email</p>
+                      <p className="truncate text-sm">{viewTeacher.email || '—'}</p>
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
-          <DialogFooter showCloseButton>
-            <Button variant="outline" onClick={() => viewTeacher && openEdit(viewTeacher)}>
+            );
+          })()}
+          <DialogFooter className="border-t border-white/10 bg-black/20 px-6 py-4 sm:justify-end">
+            <Button className="rounded-full bg-white text-blue-950 hover:bg-sky-100" onClick={() => viewTeacher && openEdit(viewTeacher)}>
               <Pencil className="mr-2 h-4 w-4" />
-              Edit
+              Edit profile
             </Button>
           </DialogFooter>
         </DialogContent>

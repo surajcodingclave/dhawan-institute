@@ -4,7 +4,16 @@ import { endpoint, sameOrigin, jsonBody, assert } from '@/lib/server/http';
 import { accountSchema, accountDTO, insertAccount, validateLinks } from '@/lib/server/accounts';
 import { scopeFor } from '@/lib/server/documents';
 
-export async function GET() { return endpoint(async () => { const user = await currentUser();
+export async function GET(request: Request) { return endpoint(async () => { const user = await currentUser();
+  const institute = new URL(request.url).searchParams.get('adminsFor');
+  if (institute !== null) {
+    assert(user.role === 'super-admin', 403, 'Super Admin required');
+    const result = await pool().query(
+      "SELECT id, email, role, institute_id, profile, active, last_login FROM app_users WHERE institute_id=$1 AND role='admin' ORDER BY email",
+      [institute]
+    );
+    return { users: result.rows.map(accountDTO) };
+  }
   if (user.role === 'admin') assert(user.instituteId, 403, 'Institute account required');
   const result = user.role === 'super-admin'
     ? await pool().query('SELECT * FROM app_users ORDER BY email')

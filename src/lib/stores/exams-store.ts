@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { createJSONStorage } from '@/lib/institute-storage';
-import { examTypes as examSeed, results as resultSeed, type ExamType, type ExamResult, type SubjectResult } from '@/data/exams';
+import { type ExamType, type ExamResult, type SubjectResult } from '@/data/exams';
 import { nextPrefixedId } from '@/lib/ids';
 
 function gradeFromPercent(pct: number): string {
@@ -34,8 +34,8 @@ interface ExamsState {
 export const useExamsStore = create<ExamsState>()(
   persist(
     (set, get) => ({
-      examTypes: examSeed,
-      results: resultSeed,
+      examTypes: [],
+      results: [],
       addExam: (input) => {
         const exam: ExamType = {
           ...input,

@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { createJSONStorage } from '@/lib/institute-storage';
-import { teachers as seed, type Teacher } from '@/data/teachers';
+import { type Teacher } from '@/data/teachers';
 import { nextPrefixedId } from '@/lib/ids';
 
 interface TeachersState {
@@ -17,7 +17,7 @@ interface TeachersState {
 export const useTeachersStore = create<TeachersState>()(
   persist(
     (set, get) => ({
-      teachers: seed,
+      teachers: [],
       setTeachers: (teachers) => set({ teachers }),
       addTeacher: (input) => {
         const id = input.id ?? nextPrefixedId('TCH', get().teachers.map((t) => t.id));

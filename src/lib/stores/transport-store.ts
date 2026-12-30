@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { createJSONStorage } from '@/lib/institute-storage';
-import { routes as seed, type Route } from '@/data/transport';
+import { type Route } from '@/data/transport';
 import { nextPrefixedId } from '@/lib/ids';
 
 interface TransportState {
@@ -16,7 +16,7 @@ interface TransportState {
 export const useTransportStore = create<TransportState>()(
   persist(
     (set, get) => ({
-      routes: seed,
+      routes: [],
       addRoute: (input) => {
         const route: Route = {
           ...input,

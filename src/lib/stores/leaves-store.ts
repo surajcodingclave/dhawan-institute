@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { createJSONStorage } from '@/lib/institute-storage';
-import { staffLeaves as staffSeed, studentLeaves as studentSeed, type StaffLeave, type StudentLeave } from '@/data/leaves';
+import { type StaffLeave, type StudentLeave } from '@/data/leaves';
 import { nextPrefixedId, todayISO } from '@/lib/ids';
 
 function dayCount(from: string, to: string) {
@@ -24,8 +24,8 @@ interface LeavesState {
 export const useLeavesStore = create<LeavesState>()(
   persist(
     (set, get) => ({
-      staffLeaves: staffSeed,
-      studentLeaves: studentSeed,
+      staffLeaves: [],
+      studentLeaves: [],
       addStaffLeave: (input) => {
         const item: StaffLeave = {
           ...input,

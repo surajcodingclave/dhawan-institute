@@ -4,22 +4,23 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { createJSONStorage } from '@/lib/institute-storage';
 import {
-  academicClasses as classSeed,
-  academicSubjects as subjectSeed,
-  gradingScale as gradeSeed,
   type AcademicClass,
   type AcademicSubject,
   type GradeBand,
 } from '@/data/academic-config';
 import { nextPrefixedId } from '@/lib/ids';
+import type { TeacherDelay } from '@/lib/batch-schedule';
 
 interface AcademicState {
   classes: AcademicClass[];
   subjects: AcademicSubject[];
   grading: GradeBand[];
+  delays: TeacherDelay[];
   addClass: (input: Omit<AcademicClass, 'id'> & { id?: string }) => AcademicClass;
   updateClass: (id: string, patch: Partial<AcademicClass>) => void;
   removeClass: (id: string) => void;
+  saveDelay: (delay: TeacherDelay) => void;
+  clearDelay: (date: string, teacherId: string) => void;
   addSubject: (input: Omit<AcademicSubject, 'id'> & { id?: string }) => AcademicSubject;
   updateSubject: (id: string, patch: Partial<AcademicSubject>) => void;
   removeSubject: (id: string) => void;
@@ -28,9 +29,12 @@ interface AcademicState {
 export const useAcademicStore = create<AcademicState>()(
   persist(
     (set, get) => ({
-      classes: classSeed,
-      subjects: subjectSeed,
-      grading: gradeSeed,
+      classes: [],
+      subjects: [],
+      grading: [],
+      delays: [],
+      saveDelay: (delay) => set({ delays: [...(get().delays || []).filter((item) => !(item.date === delay.date && item.teacherId === delay.teacherId)), delay] }),
+      clearDelay: (date, teacherId) => set({ delays: (get().delays || []).filter((item) => !(item.date === date && item.teacherId === teacherId)) }),
       addClass: (input) => {
         const item: AcademicClass = {
           ...input,
@@ -54,6 +58,14 @@ export const useAcademicStore = create<AcademicState>()(
         set({ subjects: get().subjects.map((s) => (s.id === id ? { ...s, ...patch } : s)) }),
       removeSubject: (id) => set({ subjects: get().subjects.filter((s) => s.id !== id) }),
     }),
-    { name: 'educlave-academic', storage: createJSONStorage(() => localStorage) }
+    {
+      name: 'educlave-academic',
+      storage: createJSONStorage(() => localStorage),
+      version: 1,
+      migrate: (state) => {
+        const data = (state || {}) as AcademicState;
+        return { ...data, delays: Array.isArray(data.delays) ? data.delays : [] };
+      },
+    }
   )
 );

@@ -15,7 +15,9 @@ export async function POST(request: Request) { return endpoint(async () => {
     const studentDoc=await document(scope,'students',client,true); const familyDoc=await document(scope,'families',client,true);
     const academic=await document(scope,'academic',client); const shared=await document(GLOBAL,'academic',client);
     const batch=[...rows(academic.data,'classes'),...rows(shared.data,'classes')].find((b)=>b.classNumber===input.student.class);
-    assert(batch && (batch.sections as string[]).includes(String(input.student.section)),400,'Choose a configured batch and section');
+    assert(batch,400,'Choose a configured batch');
+    const section = (Array.isArray(batch.sections) && batch.sections[0]) ? String(batch.sections[0]) : 'A';
+    input.student.section = section;
     assert(typeof input.student.email==='string' && input.student.email.toLowerCase()!==input.parentEmail,400,'Student and parent emails must differ');
     const parent=(await client.query('SELECT * FROM app_users WHERE lower(email)=$1 FOR UPDATE',[input.parentEmail])).rows[0];
     let familyId:string;

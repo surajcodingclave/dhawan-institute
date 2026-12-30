@@ -74,13 +74,13 @@ Use the role cards on the login page, or sign in with:
 
 | Role | Email | Password |
 |------|-------|----------|
-| Super Admin | `superadmin@dpacademy.edu.in` | `School@2026` |
-| Principal / Admin | `principal@dpacademy.edu.in` | `School@2026` |
-| Teacher | `teacher@dpacademy.edu.in` | `School@2026` |
-| Accountant | `accountant@dpacademy.edu.in` | `School@2026` |
-| Student | `student@dpacademy.edu.in` | `School@2026` |
-| Parent | `parent@dpacademy.edu.in` | `School@2026` |
-| Librarian | `librarian@dpacademy.edu.in` | `School@2026` |
+| Super Admin | `superadmin@dhawaninstitute.com` | `DemoLogin@2026` |
+| Admin | `admin@dhawaninstitute.com` | `DemoLogin@2026` |
+| Student | `student@dhawaninstitute.com` | `DemoLogin@2026` |
+| Parent | `parent@dhawaninstitute.com` | `DemoLogin@2026` |
+| Teacher | `teacher@dhawaninstitute.com` | `DemoLogin@2026` |
+
+Click the matching role card on the login page to autofill. These accounts are created/reset on first login when the database is available. Set `DISABLE_DEMO_LOGINS=true` to skip that.
 
 Login URL: [http://localhost:3000/login](http://localhost:3000/login)
 

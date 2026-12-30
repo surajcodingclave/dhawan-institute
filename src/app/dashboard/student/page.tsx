@@ -11,6 +11,8 @@ import { useAttendanceStore } from '@/lib/stores/attendance-store';
 import { useExamsStore } from '@/lib/stores/exams-store';
 import { useAssignmentsStore } from '@/lib/stores/assignments-store';
 import { useAcademicStore } from '@/lib/stores/academic-store';
+import { useOnlineClassesStore } from '@/lib/stores/online-classes-store';
+import { absoluteJoinUrl } from '@/lib/meet-link';
 import {
   CalendarCheck,
   GraduationCap,
@@ -22,6 +24,7 @@ import {
   TrendingUp,
   CreditCard,
   Calendar,
+  Video,
 } from 'lucide-react';
 import {
   LineChart,
@@ -76,6 +79,7 @@ export default function StudentDashboard() {
   const assignments = useAssignmentsStore((s) => s.assignments);
   const submissions = useAssignmentsStore((s) => s.submissions);
   const academicClasses = useAcademicStore((s) => s.classes);
+  const onlineClasses = useOnlineClassesStore((s) => s.classes);
   const examTypes = useExamsStore((s) => s.examTypes);
 
   const today = new Date();
@@ -122,6 +126,10 @@ export default function StudentDashboard() {
   ];
 
   const firstName = student?.name.split(' ')[0] ?? 'Student';
+  const nextLiveClass = student
+    ? [...onlineClasses.filter((item) => item.classNumber === student.class && Date.parse(item.startAt) + item.duration * 60000 >= today.getTime())]
+      .sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt))[0]
+    : undefined;
 
   return (
     <div className="space-y-6">
@@ -133,6 +141,22 @@ export default function StudentDashboard() {
         </p>
         <p className="text-blue-200 text-sm mt-1">{todayName}, {today.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
       </div>
+
+      {nextLiveClass && (
+        <Card className="border-indigo-200 bg-indigo-50/60">
+          <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="flex items-center gap-2 text-sm font-semibold text-indigo-800"><Video className="h-4 w-4" />Upcoming live class</p>
+              <p className="mt-1 truncate font-medium">{nextLiveClass.title} · {nextLiveClass.subject}</p>
+              <p className="text-sm text-slate-600">{new Date(nextLiveClass.startAt).toLocaleString('en-IN')} · {nextLiveClass.duration} min</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => window.open(absoluteJoinUrl(nextLiveClass.meetUrl), '_blank', 'noopener,noreferrer')}>Join Meet</Button>
+              <Button variant="outline" onClick={() => router.push('/dashboard/student/online-classes')}>All classes</Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* 4 Gradient Stat Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

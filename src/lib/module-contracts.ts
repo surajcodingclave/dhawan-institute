@@ -3,7 +3,7 @@ export const moduleFields: Record<string, string[]> = {
   academic: ['classes', 'subjects', 'grading'], admissions: ['applications', 'inquiries', 'seats', 'eligibility'],
   assignments: ['assignments', 'submissions'], announcements: ['announcements'],
   attendance: ['monthlyStats', 'dailyRecords', 'studentAttendance', 'marks'], exams: ['examTypes', 'results'],
-  fees: ['feeStructure', 'feeRecords', 'familyPayments'], finance: ['expenses', 'payrollRuns'],
+  fees: ['feeStructure', 'feeRecords', 'familyPayments', 'payments'], finance: ['expenses', 'payrollRuns'],
   leaves: ['staffLeaves', 'studentLeaves'], library: ['books', 'issuedBooks'],
   messages: ['messages', 'templates'], timetable: ['periods', 'timetables'], transport: ['routes'],
   'online-exams': ['exams', 'attempts'], 'online-classes': ['classes'], website: ['content'], settings: [],

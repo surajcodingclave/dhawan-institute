@@ -3,7 +3,7 @@
 import '@/lib/fresh-start';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { portalUsers as seed, type PortalUser } from '@/data/portal-users';
+import { type PortalUser } from '@/data/portal-users';
 import { nextPrefixedId, todayISO } from '@/lib/ids';
 import type { AuthUser } from '@/lib/types';
 
@@ -19,7 +19,7 @@ interface UsersState {
 export const useUsersStore = create<UsersState>()(
   persist(
     (set, get) => ({
-      users: seed,
+      users: [],
       addUser: (input) => {
         const user: PortalUser = {
           ...input,
@@ -59,7 +59,7 @@ export const useUsersStore = create<UsersState>()(
       name: 'educlave-users-v2',
       storage: createJSONStorage(() => localStorage),
       version: 2,
-      migrate: () => ({ users: seed }),
+      migrate: () => ({ users: [] }),
     }
   )
 );

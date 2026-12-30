@@ -31,7 +31,14 @@ export const ROLE_COLORS: Record<string, string> = {
   'librarian': 'bg-teal-600',
 };
 
+/** Shared test password for login-page role shortcuts (min 12 chars). */
+export const DEMO_PASSWORD = 'DemoLogin@2026';
+
 export const PORTAL_ACCOUNTS = [
-  { role: 'super-admin', email: 'superadmin@dhawaninstitute.com', password: '', label: 'Super Admin', icon: 'Shield', color: 'purple' },
+  { role: 'super-admin', email: 'superadmin@dhawaninstitute.com', password: DEMO_PASSWORD, label: 'Super Admin' },
+  { role: 'admin', email: 'admin@dhawaninstitute.com', password: DEMO_PASSWORD, label: 'Admin' },
+  { role: 'student', email: 'student@dhawaninstitute.com', password: DEMO_PASSWORD, label: 'Student' },
+  { role: 'parent', email: 'parent@dhawaninstitute.com', password: DEMO_PASSWORD, label: 'Parent' },
+  { role: 'teacher', email: 'teacher@dhawaninstitute.com', password: DEMO_PASSWORD, label: 'Teacher' },
 ];
 

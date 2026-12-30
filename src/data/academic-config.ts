@@ -7,7 +7,14 @@ export interface AcademicClass {
   classNumber: number;
   sections: string[];
   startDate?: string;
+  endDate?: string;
   schedule?: BatchSubjectSchedule[];
+  temporaryTiming?: {
+    from: string;
+    to: string;
+    schedule: BatchSubjectSchedule[];
+  };
+  dayOverrides?: { date: string; schedule: BatchSubjectSchedule[] }[];
 }
 
 export interface BatchSubjectSchedule {

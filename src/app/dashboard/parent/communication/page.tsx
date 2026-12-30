@@ -6,7 +6,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuthStore } from '@/lib/store';
+import { canReceiveMessage } from '@/lib/message-visibility';
 import { useMessagesStore } from '@/lib/stores/messages-store';
+import { useStudentsStore } from '@/lib/stores/students-store';
 import { useAnnouncementsStore } from '@/lib/stores/announcements-store';
 import { toast } from 'sonner';
 import { MessageSquare, Send, Megaphone } from 'lucide-react';
@@ -16,11 +18,12 @@ export default function ParentCommunicationPage() {
   const messages = useMessagesStore((s) => s.messages);
   const sendMessage = useMessagesStore((s) => s.sendMessage);
   const announcements = useAnnouncementsStore((s) => s.announcements);
+  const children = useStudentsStore((s) => s.students.filter((item) => !!user?.familyId && item.familyId === user.familyId));
   const [body, setBody] = useState('');
 
-  const thread = messages.filter(
-    (m) => (m.senderRole === 'admin' || m.senderRole === 'parent' || m.senderRole === 'teacher') && (!user?.familyId || (m as typeof m & { familyId?: string }).familyId === user.familyId)
-  );
+  const thread = user
+    ? messages.filter((m) => canReceiveMessage(m, user, children) || (m.senderRole === 'parent' && m.senderId === user.id))
+    : [];
   const circulars = announcements
     .filter((a) => a.audience === 'All' || a.audience === 'Parents')
     .slice(0, 5);
@@ -107,6 +110,8 @@ export default function ParentCommunicationPage() {
                       body: body.trim(),
                       channel: 'App Notification',
                       senderRole: 'parent',
+                      senderId: user?.id,
+                      familyId: user?.familyId,
                     });
                     setBody('');
                     toast.success('Message sent');
