@@ -204,7 +204,7 @@ export default function MeetRoomPage() {
         }, 3000);
       }
     } catch {
-      setError('Camera/mic permission chahiye. Browser allow karo, phir Join dabao.');
+      setError('Camera and microphone permission is required. Allow access in the browser, then tap Join.');
     }
   }, [handleSignal, name, room]);
 
@@ -263,7 +263,7 @@ export default function MeetRoomPage() {
       attach(role === 'host' ? stageRef.current : selfRef.current, display, true);
       setSharing(true);
     } catch {
-      setError('Screen share cancel ho gaya ya browser ne allow nahi kiya.');
+      setError('Screen share was cancelled or blocked by the browser.');
     }
   };
 
@@ -320,7 +320,7 @@ export default function MeetRoomPage() {
             <div className="absolute inset-0 flex items-center justify-center p-4">
               <div className="w-full max-w-md rounded-2xl bg-white p-6 text-slate-900">
                 <h1 className="text-lg font-bold">Join live class</h1>
-                <p className="mt-2 text-sm text-slate-600">Camera, mic, screen share, chat aur raise-hand isi room mein milte hain.</p>
+                <p className="mt-2 text-sm text-slate-600">Camera, microphone, screen share, chat, and raise-hand are available in this room.</p>
                 {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
                 <div className="mt-5 flex flex-col gap-2">
                   {role !== 'student' && <Button onClick={() => start(true)}><Video className="mr-2 h-4 w-4" />Start as teacher</Button>}

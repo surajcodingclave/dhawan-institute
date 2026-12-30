@@ -62,7 +62,7 @@ export default function StudentFeesPage() {
     return (
       <div className="space-y-6">
         <h1 className="text-2xl font-bold tracking-tight">Fees</h1>
-        <p className="text-muted-foreground">Student profile linked nahi hai, isliye fee nahi dikh sakti.</p>
+        <p className="text-muted-foreground">Your login is not linked to a student profile, so fees cannot be shown.</p>
       </div>
     );
   }
@@ -88,8 +88,8 @@ export default function StudentFeesPage() {
   };
 
   const startPay = async () => {
-    if (pending <= 0) { toast.error('Koi pending fee nahi hai.'); return; }
-    if (amountToPay <= 0 || amountToPay > pending) { toast.error('Pending se zyada amount nahi de sakte.'); return; }
+    if (pending <= 0) { toast.error('There is no pending fee.'); return; }
+    if (amountToPay <= 0 || amountToPay > pending) { toast.error('You cannot pay more than the pending amount.'); return; }
     setPaying(true);
     try {
       const order = await createFeeOrder(amountToPay);
@@ -129,7 +129,7 @@ export default function StudentFeesPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">My Fees</h1>
-        <p className="text-muted-foreground">{batch?.name || 'Your batch'} · total, paid, pending, then pay with Razorpay</p>
+        <p className="text-muted-foreground">{batch?.name || 'Your batch'} · total, paid, and pending, with Razorpay checkout</p>
       </div>
 
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-3">
@@ -196,7 +196,7 @@ export default function StudentFeesPage() {
         <Card className="border-indigo-200">
           <CardHeader>
             <CardTitle className="text-base">Pay pending fee</CardTitle>
-            <CardDescription>Razorpay checkout. Live keys nahi hon to dummy payment chalega aur receipt banegi.</CardDescription>
+            <CardDescription>Pay with Razorpay. If live keys are not configured, a test checkout still records the payment and generates a receipt.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap items-end gap-3">
             <div className="min-w-40 flex-1">
@@ -219,7 +219,7 @@ export default function StudentFeesPage() {
         <CardContent>
           {!myRecords.length && (
             <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
-              Invoice abhi alag se nahi bani. Total fee {totalFee ? formatINR(totalFee) : '—'} hai. Pending pay karoge to invoice + receipt yahin generate hogi.
+              No invoice has been created yet. Total fee is {totalFee ? formatINR(totalFee) : '—'}. Paying the pending amount will generate an invoice and receipt here.
             </p>
           )}
           {!!myRecords.length && (
@@ -261,7 +261,7 @@ export default function StudentFeesPage() {
           <CardDescription>Razorpay / dummy payments for this login</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {!myPayments.length && <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">Pay ke baad receipt yahan milegi.</p>}
+          {!myPayments.length && <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">Receipts appear here after you pay.</p>}
           {myPayments.map((payment) => (
             <div key={payment.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-4">
               <div>
@@ -278,7 +278,7 @@ export default function StudentFeesPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Razorpay (test)</DialogTitle>
-            <DialogDescription>Live API keys nahi hain, isliye dummy checkout. Amount ledger mein paid ho jayega aur receipt banegi.</DialogDescription>
+            <DialogDescription>Live API keys are not configured, so this is a test checkout. The amount will be marked paid and a receipt will be generated.</DialogDescription>
           </DialogHeader>
           <div className="rounded-xl bg-slate-900 p-4 text-white">
             <p className="text-xs text-slate-400">Razorpay</p>
@@ -293,7 +293,7 @@ export default function StudentFeesPage() {
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>Payment receipt</DialogTitle>
-            <DialogDescription>Print or save this copy. Admin portal par bhi yeh payment dikhegi.</DialogDescription>
+            <DialogDescription>Print or save this copy. The same payment also appears in the admin receipts list.</DialogDescription>
           </DialogHeader>
           {receipt && <FeeReceiptCard payment={receipt} institute={institute} />}
         </DialogContent>

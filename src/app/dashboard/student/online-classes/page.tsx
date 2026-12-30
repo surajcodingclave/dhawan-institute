@@ -19,7 +19,7 @@ export default function StudentOnlineClassesPage() {
       <header className="rounded-2xl bg-gradient-to-r from-blue-950 to-indigo-800 p-4 text-white sm:p-6">
         <p className="text-xs uppercase tracking-widest text-blue-200">Live learning</p>
         <h1 className="mt-2 text-xl font-bold sm:text-2xl">My Online Classes</h1>
-        <p className="mt-2 text-sm text-blue-100">Jo classes aapke batch ke liye schedule hui hain, unka Meet link yahin milta hai.</p>
+        <p className="mt-2 text-sm text-blue-100">Meet links for classes scheduled for your batch appear here.</p>
       </header>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {classes.map((item) => {
@@ -46,7 +46,7 @@ export default function StudentOnlineClassesPage() {
         {!classes.length && (
           <p className="col-span-full rounded-xl border border-dashed p-8 text-center text-slate-500">
             <Video className="mx-auto mb-2 h-8 w-8 text-slate-300" />
-            Abhi aapke batch ki koi live class nahi hai.
+            No live classes are scheduled for your batch yet.
           </p>
         )}
       </div>

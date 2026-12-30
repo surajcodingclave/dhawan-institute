@@ -83,15 +83,15 @@ export default function CommunicationPage() {
       return;
     }
     if (recipient === 'class-wise' && !batch) {
-      toast.error('Class-wise ke liye batch choose karo.');
+      toast.error('Choose a batch for class-wise messages.');
       return;
     }
     if (recipient === 'individual' && !selectedStudent) {
-      toast.error('Individual message ke liye student choose karo.');
+      toast.error('Choose a student for an individual message.');
       return;
     }
     if (!count) {
-      toast.error('Is group mein koi recipient nahi hai.');
+      toast.error('There are no recipients in this group.');
       return;
     }
     const to = recipient === 'class-wise'
@@ -122,7 +122,7 @@ export default function CommunicationPage() {
         audience: recipient === 'all-teachers' ? 'Teachers' : recipient === 'all-parents' ? 'Parents' : 'Students',
       });
     }
-    toast.success(`Portal par ${count} recipient(s) ko message mil gaya (${to}).`);
+    toast.success(`Message delivered to ${count} recipient(s) on the portal (${to}).`);
     setSubject('');
     setMessage('');
   };

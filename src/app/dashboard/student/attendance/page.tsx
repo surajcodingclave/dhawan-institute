@@ -98,7 +98,7 @@ export default function StudentAttendancePage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">My Attendance</h1>
-        <p className="text-muted-foreground">{batch?.name || 'Your batch'} · date tap karke arrival time dekho</p>
+        <p className="text-muted-foreground">{batch?.name || 'Your batch'} · tap a date to see arrival time</p>
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -208,16 +208,16 @@ export default function StudentAttendancePage() {
                 {selectedMark ? statusLabel[selectedMark.status] : statusLabel[selectedMeta?.status || 'unmarked']}
               </span>
             </p>
-            {selectedMark?.status === 'absent' && <p className="rounded-lg bg-green-50 p-3 text-green-900">Is din class mein absent mark hue.</p>}
+            {selectedMark?.status === 'absent' && <p className="rounded-lg bg-green-50 p-3 text-green-900">You were marked absent on this day.</p>}
             {(selectedMark?.status === 'present' || selectedMark?.status === 'late') && (
               <p className={`rounded-lg p-3 ${selectedMark.status === 'late' ? 'bg-red-50 text-red-800' : 'bg-yellow-50 text-yellow-900'}`}>
-                {selectedMark.status === 'late' ? 'Late pahunche' : 'Present'}
-                {arrival ? ` · ${arrival} baje attendance lagi` : ' · arrival time record nahi hai'}
+                {selectedMark.status === 'late' ? 'Marked late' : 'Present'}
+                {arrival ? ` · attendance marked at ${arrival}` : ' · arrival time was not recorded'}
               </p>
             )}
-            {!selectedMark && selectedMeta?.status === 'holiday' && <p className="text-muted-foreground">Sunday / holiday — attendance nahi leti.</p>}
-            {!selectedMark && selectedMeta?.status === 'future' && <p className="text-muted-foreground">Yeh date abhi aani hai.</p>}
-            {!selectedMark && selectedMeta?.status === 'unmarked' && <p className="text-muted-foreground">Is din teacher/admin ne attendance nahi lagayi.</p>}
+            {!selectedMark && selectedMeta?.status === 'holiday' && <p className="text-muted-foreground">Sunday / holiday — attendance is not taken.</p>}
+            {!selectedMark && selectedMeta?.status === 'future' && <p className="text-muted-foreground">This date is in the future.</p>}
+            {!selectedMark && selectedMeta?.status === 'unmarked' && <p className="text-muted-foreground">Attendance was not marked by a teacher or admin on this day.</p>}
           </CardContent>
         </Card>
       </div>

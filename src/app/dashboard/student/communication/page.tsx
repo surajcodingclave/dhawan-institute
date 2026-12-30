@@ -36,7 +36,7 @@ export default function StudentCommunicationPage() {
               <p className="mt-2 text-[11px] text-muted-foreground">{msg.to} · {msg.date} · {msg.channel}</p>
             </div>
           ))}
-          {!inbox.length && <p className="py-8 text-center text-sm text-muted-foreground">Abhi koi message nahi aaya.</p>}
+          {!inbox.length && <p className="py-8 text-center text-sm text-muted-foreground">No messages yet.</p>}
         </CardContent>
       </Card>
     </div>

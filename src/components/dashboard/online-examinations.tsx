@@ -143,14 +143,14 @@ export default function OnlineExaminations() {
 
   const goStep2 = () => {
     if (!details.title.trim() || !details.start || !details.end || Date.parse(details.start) >= Date.parse(details.end) || Date.parse(details.end) <= Date.now() || !details.classNumber) {
-      toast.error('Title, batch, start and end time bharo.');
+      toast.error('Enter the title, batch, start time, and end time.');
       return;
     }
     setStep(2);
   };
 
   const publish = () => {
-    if (!questions.length) { toast.error('Kam se kam ek question add karo.'); return; }
+    if (!questions.length) { toast.error('Add at least one question.'); return; }
     try {
       const exam = schedule({
         ...details,
@@ -182,7 +182,7 @@ export default function OnlineExaminations() {
       setDetails(initialDetails);
       setQuestions([]);
       setRules(defaultExamRules);
-      toast.success(`Test live. Link copied. ${batchStudents.length} registered student(s) of this batch ko mil gaya.`);
+      toast.success(`Test is live. Link copied. ${batchStudents.length} registered student(s) in this batch were notified.`);
     } catch (error) {
       toast.error((error as Error).message);
     }
@@ -239,7 +239,7 @@ export default function OnlineExaminations() {
             )}
             {step === 2 && (
               <div className="space-y-4">
-                <p className="text-sm text-slate-600">Student print card par name, father name, batch, test name, rank aur marks aayenge.</p>
+                <p className="text-sm text-slate-600">The printed scorecard includes name, father name, batch, test name, rank, and marks.</p>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {EXAM_TEMPLATES.map((item) => (
                     <TemplatePreview key={item.id} id={item.id} selected={details.template === item.id} onSelect={() => setDetails({ ...details, template: item.id })} />
@@ -275,7 +275,7 @@ export default function OnlineExaminations() {
                   <div className="flex flex-wrap items-end gap-3">
                     <div><Label>Correct option</Label><select className={fieldStyle} value={custom.correct} onChange={(e) => setCustom({ ...custom, correct: Number(e.target.value) })}>{[0, 1, 2, 3].map((i) => <option key={i} value={i}>{String.fromCharCode(65 + i)}</option>)}</select></div>
                     <Button onClick={() => {
-                      if (!custom.text.trim() || custom.options.some((o) => !o.trim())) { toast.error('Question aur 4 options bharo.'); return; }
+                      if (!custom.text.trim() || custom.options.some((o) => !o.trim())) { toast.error('Enter the question and all four options.'); return; }
                       setQuestions((items) => [...items, custom]);
                       setCustom(blankQuestion());
                     }}>Add question</Button>
@@ -293,12 +293,12 @@ export default function OnlineExaminations() {
             )}
             {step === 4 && (
               <div className="space-y-4">
-                <p className="text-sm text-slate-600">Jo rule apply karna hai uspe tick rakho.</p>
+                <p className="text-sm text-slate-600">Turn on the rules you want to apply.</p>
                 {([
-                  ['shuffleQuestions', 'Har student ke questions ki sequence alag hogi'],
-                  ['shuffleOptions', 'Har student ke options ki sequence alag hogi'],
-                  ['tabLock', 'Multiple tabs par move karne par warning'],
-                  ['autoSubmitOnTab', 'Dobara tab change par test auto-submit'],
+                  ['shuffleQuestions', 'Each student gets questions in a different order'],
+                  ['shuffleOptions', 'Each student gets options in a different order'],
+                  ['tabLock', 'Warn the student when they leave the test tab'],
+                  ['autoSubmitOnTab', 'Auto-submit if they switch tabs again'],
                 ] as [keyof ExamRules, string][]).map(([key, label]) => (
                   <label key={key} className="flex items-center gap-3 rounded-lg border p-3 text-sm">
                     <input type="checkbox" checked={rules[key]} onChange={(e) => setRules({ ...rules, [key]: e.target.checked })} />
@@ -345,7 +345,7 @@ export default function OnlineExaminations() {
           })}
           {!manager && !eligible.length && (
             <p className="col-span-full rounded-xl border border-dashed p-8 text-center text-sm text-slate-500">
-              {student ? `Abhi ${studentBatch?.name || 'aapke batch'} ke liye koi online test nahi hai. Admin schedule kare to yahi title, time, marks aur start link dikhega.` : 'Student profile link hone ke baad tests yahan aayenge.'}
+              {student ? `There is no online test for ${studentBatch?.name || 'your batch'} yet. When an admin schedules one, the title, timing, marks, and start link will appear here.` : 'Tests appear here after your login is linked to a student profile.'}
             </p>
           )}
         </div>

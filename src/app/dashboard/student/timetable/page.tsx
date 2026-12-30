@@ -102,7 +102,7 @@ export default function StudentTimetablePage() {
           <CardTitle className="text-base">{new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</CardTitle>
         </CardHeader>
         <CardContent>
-          {!daySlots.length && <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">Is din koi class nahi hai. Koi aur din choose karo.</p>}
+          {!daySlots.length && <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">No classes on this day. Choose another day.</p>}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {daySlots.map((slot, index) => {
               const key = `${slot.subject}-${slot.startTime}-${index}`;

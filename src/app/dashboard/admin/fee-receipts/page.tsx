@@ -33,7 +33,7 @@ export default function AdminFeeReceiptsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Payment receipts</h1>
-        <p className="text-muted-foreground">Saari Razorpay / dummy student payments ek jagah</p>
+        <p className="text-muted-foreground">All Razorpay and test student payments in one place</p>
       </div>
       <Card>
         <CardHeader>
@@ -44,7 +44,7 @@ export default function AdminFeeReceiptsPage() {
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input className="pl-9" placeholder="Search student, receipt, Razorpay ID…" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
-          {!rows.length && <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">Abhi koi online payment nahi hui.</p>}
+          {!rows.length && <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">No online payments have been recorded yet.</p>}
           {!!rows.length && (
             <Table>
               <TableHeader>

@@ -44,21 +44,21 @@ export default function OnlineClassesManager() {
 
   const createClass = () => {
     if (!title.trim() || !batch || !subject || !startAt) {
-      toast.error('Title, batch, subject aur start time bharo.');
+      toast.error('Enter the title, batch, subject, and start time.');
       return;
     }
     const start = new Date(startAt);
     if (!Number.isFinite(start.getTime()) || start.getTime() <= Date.now() - 5 * 60 * 1000) {
-      toast.error('Future date aur time choose karo.');
+      toast.error('Choose a future date and time.');
       return;
     }
     const minutes = Number(duration || 60);
     if (!Number.isFinite(minutes) || minutes < 15) {
-      toast.error('Duration kam se kam 15 minutes honi chahiye.');
+      toast.error('Duration must be at least 15 minutes.');
       return;
     }
     if (meetUrl.trim() && !isMeetUrl(meetUrl)) {
-      toast.error('Valid Google Meet / Zoom / Jitsi link paste karo, ya khali chhodo taaki auto generate ho.');
+      toast.error('Paste a valid Google Meet, Zoom, or Jitsi link, or leave it blank to generate one.');
       return;
     }
     const generated = meetUrl.trim() || createMeetUrl(`${batch.classNumber}-${title.trim()}`);
@@ -90,7 +90,7 @@ export default function OnlineClassesManager() {
       priority: 'High',
       audience: 'Students',
     });
-    toast.success(`Meet link ban gaya. ${batchStudents.length} student(s) of ${batch.name} ko bhej diya.`);
+    toast.success(`Meet link created. ${batchStudents.length} student(s) in ${batch.name} were notified.`);
     setTitle('');
     setSubject('');
     setStartAt('');
@@ -111,7 +111,7 @@ export default function OnlineClassesManager() {
       <header className="rounded-2xl bg-gradient-to-r from-blue-950 to-indigo-800 p-4 text-white sm:p-6">
         <p className="text-xs uppercase tracking-widest text-blue-200">Live learning</p>
         <h1 className="mt-2 text-xl font-bold sm:text-2xl">Online Classes</h1>
-        <p className="mt-2 text-sm text-blue-100">Batch, subject aur time bharo — Meet link generate hogi aur selected batch ke students ko automatically mil jayegi.</p>
+        <p className="mt-2 text-sm text-blue-100">Enter the batch, subject, and time. A Meet link is generated and sent to students in the selected batch.</p>
       </header>
 
       <Card>
