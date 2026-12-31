@@ -5,8 +5,6 @@ import { toast } from 'sonner';
 import { useAuthStore } from '@/lib/store';
 import { useStudentsStore } from '@/lib/stores/students-store';
 import { useCurrentStudent } from '@/hooks/use-current-records';
-import { useMessagesStore } from '@/lib/stores/messages-store';
-import { useAnnouncementsStore } from '@/lib/stores/announcements-store';
 import { useSettingsStore } from '@/lib/stores/settings-store';
 import { useOnlineExamsStore, type MCQ, type ExamRules, type ExamTemplate, defaultExamRules } from '@/lib/stores/online-exams-store';
 import { useBatches } from '@/hooks/use-batches';
@@ -63,8 +61,6 @@ export default function OnlineExaminations() {
   const students = useStudentsStore((s) => s.students);
   const batches = useBatches();
   const schoolName = useSettingsStore((s) => s.schoolName);
-  const sendMessage = useMessagesStore((s) => s.sendMessage);
-  const addAnnouncement = useAnnouncementsStore((s) => s.addAnnouncement);
   const { exams, attempts, schedule, submit } = useOnlineExamsStore();
   const [now, setNow] = useState(0);
   const [creating, setCreating] = useState(false);
@@ -72,6 +68,7 @@ export default function OnlineExaminations() {
   const [details, setDetails] = useState(initialDetails);
   const [rules, setRules] = useState<ExamRules>(defaultExamRules);
   const [questions, setQuestions] = useState<MCQ[]>([]);
+  const [questionMode, setQuestionMode] = useState<'manual' | 'import'>('manual');
   const [custom, setCustom] = useState<MCQ>(blankQuestion());
   const [active, setActive] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, number>>({});
@@ -152,7 +149,7 @@ export default function OnlineExaminations() {
   const publish = () => {
     if (!questions.length) { toast.error('Add at least one question.'); return; }
     try {
-      const exam = schedule({
+      schedule({
         ...details,
         batchName: batch?.name || details.batchName,
         section: '',
@@ -161,28 +158,12 @@ export default function OnlineExaminations() {
         questions,
         rules,
       });
-      const link = `${location.origin}/dashboard/student/online-exams?exam=${exam.id}`;
-      const batchStudents = students.filter((s) => s.status === 'active' && s.class === exam.classNumber);
-      sendMessage({
-        to: exam.batchName || 'Batch',
-        recipient: `${batchStudents.length} students`,
-        recipientCount: batchStudents.length || 1,
-        subject: `Online test: ${exam.title}`,
-        body: `${exam.title}\nWindow: ${new Date(exam.start).toLocaleString('en-IN')} – ${new Date(exam.end).toLocaleString('en-IN')}\nLink: ${link}`,
-        channel: 'Portal',
-        senderRole: user?.role || 'admin',
-        senderId: user?.id,
-        audience: 'class-wise',
-        classNumber: exam.classNumber,
-      });
-      addAnnouncement({ title: `Test scheduled: ${exam.title}`, content: `Only ${exam.batchName || 'selected batch'} students can attempt.\n${link}`, category: 'Academic', priority: 'High', audience: 'Students' });
-      navigator.clipboard.writeText(link).catch(() => undefined);
       setCreating(false);
       setStep(1);
       setDetails(initialDetails);
       setQuestions([]);
       setRules(defaultExamRules);
-      toast.success(`Test is live. Link copied. ${batchStudents.length} registered student(s) in this batch were notified.`);
+      toast.success('Test scheduled. It will appear on this batch’s Online Examinations page.');
     } catch (error) {
       toast.error((error as Error).message);
     }
@@ -199,7 +180,7 @@ export default function OnlineExaminations() {
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-blue-950 to-indigo-700 p-6 text-white">
         <div>
           <h1 className="text-2xl font-bold">Online Examinations</h1>
-          <p className="mt-1 text-blue-100">{manager ? 'Create a test, pick a result card, add questions, then send the link to one batch.' : user?.role === 'parent' ? 'Your children’s online test scorecards.' : `Only tests for ${studentBatch?.name ?? 'your registered batch'} appear here.`}</p>
+          <p className="mt-1 text-blue-100">{manager ? 'Create a test for a batch. Students will find it on their Online Examinations page.' : user?.role === 'parent' ? 'Your children’s online test scorecards.' : `Only tests for ${studentBatch?.name ?? 'your registered batch'} appear here.`}</p>
         </div>
         {manager && <Button onClick={() => { setCreating(!creating); setStep(1); }}><Plus className="mr-2 h-4 w-4" />{creating ? 'Close' : 'Create test'}</Button>}
       </header>
@@ -251,36 +232,50 @@ export default function OnlineExaminations() {
             {step === 3 && (
               <div className="space-y-4">
                 <div className="rounded-xl bg-indigo-50 p-3 text-sm">{details.title} · {details.batchName} · {questions.length} questions</div>
-                <div>
-                  <Label htmlFor="exam-upload" className="flex items-center gap-2"><Upload className="h-4 w-4" />Bulk upload (JSON or CSV)</Label>
-                  <Input id="exam-upload" className="mt-1" type="file" accept=".json,.csv,text/csv,application/json" onChange={async (event) => {
-                    const file = event.target.files?.[0];
-                    if (!file) return;
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Add questions">
+                  <Button variant={questionMode === 'manual' ? 'default' : 'outline'} onClick={() => setQuestionMode('manual')}><Plus className="mr-2 h-4 w-4" />Write a question</Button>
+                  <Button variant={questionMode === 'import' ? 'default' : 'outline'} onClick={() => setQuestionMode('import')}><Upload className="mr-2 h-4 w-4" />Import questions</Button>
+                </div>
+                {questionMode === 'import' && <section className="space-y-4 rounded-xl border border-dashed border-indigo-200 bg-indigo-50/40 p-5 sm:p-6">
+                  <div><h3 className="font-semibold">Import your question paper</h3><p className="mt-1 text-sm text-slate-600">Upload a JSON or CSV file, or download a sample to get started. Up to 200 questions · 1 MB maximum.</p></div>
+                  <div className="flex flex-wrap gap-2">{(['csv', 'json'] as const).map((format) => <Button key={format} variant="outline" size="sm" onClick={() => {
+                    const sample = format === 'json' ? JSON.stringify([{ text: 'What is 2 + 2?', options: ['2', '3', '4', '5'], correct: 2 }], null, 2) : 'What is 2 + 2?,2,3,4,5,C';
+                    const url = URL.createObjectURL(new Blob([sample], { type: format === 'json' ? 'application/json' : 'text/csv' }));
+                    const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'sample-questions.' + format; anchor.click(); URL.revokeObjectURL(url);
+                  }}>Download {format.toUpperCase()} sample</Button>)}</div>
+                  <Label htmlFor="exam-upload" className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border bg-white p-6 text-center hover:border-indigo-400">
+                    <Upload className="h-7 w-7 text-indigo-600" /><span className="font-medium">Choose question file</span><span className="text-xs text-slate-500">JSON or CSV · Questions are added to your paper below</span>
+                  </Label>
+                  <input id="exam-upload" className="sr-only" type="file" accept=".json,.csv,text/csv,application/json" onChange={async (event) => {
+                    const file = event.target.files?.[0]; if (!file) return;
                     try {
                       if (file.size > 1000000) throw new Error('File must be under 1 MB.');
                       const imported = parseBulk(await file.text());
-                      setQuestions((previous) => [...previous, ...imported]);
-                      toast.success(`${imported.length} questions imported`);
+                      if (questions.length + imported.length > 200) throw new Error('A test can contain up to 200 questions.');
+                      setQuestions((previous) => [...previous, ...imported]); toast.success(imported.length + ' questions imported');
                     } catch (error) { toast.error((error as Error).message); }
                     event.target.value = '';
                   }} />
-                  <p className="mt-1 text-xs text-slate-500">JSON: {`[{"text":"...","options":["A","B","C","D"],"correct":0}]`} · CSV: question,A,B,C,D,1</p>
-                </div>
-                <section className="rounded-xl border p-4 space-y-3">
-                  <p className="font-medium">Add custom question</p>
-                  <Textarea value={custom.text} onChange={(e) => setCustom({ ...custom, text: e.target.value })} placeholder="Question" />
+                  <details className="text-sm text-slate-600"><summary className="cursor-pointer font-medium">File format help</summary><p className="mt-2">CSV: one question per row, followed by four options and the correct answer (A–D). Use the sample without a header row. JSON: use the sample structure; correct answers are numbered 0–3.</p></details>
+                </section>}
+                {questionMode === 'manual' && <section className="rounded-xl border p-5 space-y-4">
+                  <div><h3 className="font-semibold">Write a question</h3><p className="mt-1 text-sm text-slate-500">Add four options, then choose the correct answer.</p></div>
+                  <Label htmlFor="question-text">Question</Label><Textarea id="question-text" rows={3} value={custom.text} onChange={(e) => setCustom({ ...custom, text: e.target.value })} placeholder="Question" />
                   <div className="grid gap-2 sm:grid-cols-2">{custom.options.map((option, i) => (
-                    <Input key={i} value={option} placeholder={`Option ${String.fromCharCode(65 + i)}`} onChange={(e) => setCustom({ ...custom, options: custom.options.map((o, idx) => idx === i ? e.target.value : o) })} />
+                    <div key={i} className="space-y-1.5"><Label htmlFor={`question-option-${i}`}>Option {String.fromCharCode(65 + i)}</Label><Input id={`question-option-${i}`} value={option} placeholder="Enter answer option" onChange={(e) => setCustom({ ...custom, options: custom.options.map((o, idx) => idx === i ? e.target.value : o) })} /></div>
                   ))}</div>
                   <div className="flex flex-wrap items-end gap-3">
                     <div><Label>Correct option</Label><select className={fieldStyle} value={custom.correct} onChange={(e) => setCustom({ ...custom, correct: Number(e.target.value) })}>{[0, 1, 2, 3].map((i) => <option key={i} value={i}>{String.fromCharCode(65 + i)}</option>)}</select></div>
                     <Button onClick={() => {
+                      if (questions.length >= 200) { toast.error('A test can contain up to 200 questions.'); return; }
                       if (!custom.text.trim() || custom.options.some((o) => !o.trim())) { toast.error('Enter the question and all four options.'); return; }
                       setQuestions((items) => [...items, custom]);
                       setCustom(blankQuestion());
                     }}>Add question</Button>
                   </div>
-                </section>
+                </section>}
+                <div className="flex items-center justify-between border-b pb-3"><h3 className="font-semibold">Question paper</h3><span className="text-sm text-slate-500">{questions.length} questions · {questions.length * details.marks} marks</span></div>
+                {!questions.length && <p className="rounded-xl border border-dashed p-6 text-center text-sm text-slate-500">Your paper is empty. Write a question or import a file to get started.</p>}
                 {questions.map((q, index) => (
                   <section key={q.id} className="rounded-xl border p-4 space-y-2">
                     <div className="flex justify-between"><p className="font-medium">Q{index + 1}. {q.text}</p><Button variant="ghost" size="sm" onClick={() => setQuestions(questions.filter((item) => item.id !== q.id))}><Trash2 className="h-4 w-4" /></Button></div>
@@ -305,7 +300,7 @@ export default function OnlineExaminations() {
                     {label}
                   </label>
                 ))}
-                <div className="flex gap-2"><Button variant="outline" onClick={() => setStep(3)}>Back</Button><Button onClick={publish}>Generate link & notify batch</Button></div>
+                <div className="flex gap-2"><Button variant="outline" onClick={() => setStep(3)}>Back</Button><Button onClick={publish}>Schedule test</Button></div>
               </div>
             )}
           </CardContent>

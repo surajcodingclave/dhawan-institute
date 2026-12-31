@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -43,12 +43,17 @@ export default function TeacherMarksPage() {
   const teacher = useCurrentTeacher();
   const batches = useAcademicStore((s) => s.classes);
   const examTypes = useExamsStore((s) => s.examTypes);
+  const results = useExamsStore((s) => s.results);
+  const addExam = useExamsStore((s) => s.addExam);
+  const [newExamName, setNewExamName] = useState('');
+  const [maximum, setMaximum] = useState('100');
   const saveMarks = useExamsStore((s) => s.saveMarks);
-  const assignedBatches = batches.filter((batch) => batch.schedule?.some((slot) => slot.teacherId === teacher?.id));
+  const assignedBatches = batches.filter((batch) => batch.schedule?.some((slot) => slot.teacherId === teacher?.id) || teacher?.batchNumbers?.includes(batch.classNumber));
   const [selectedClass, setSelectedClass] = useState('');
   const activeClass = selectedClass || (assignedBatches[0] ? `${assignedBatches[0].classNumber}-${assignedBatches[0].sections[0]}` : '');
-  const [selectedSubject, setSelectedSubject] = useState('Mathematics');
-  const [selectedExam, setSelectedExam] = useState('EXAM001');
+  const [subjectChoice, setSelectedSubject] = useState('');
+  const [examChoice, setSelectedExam] = useState('');
+  const selectedExam = examTypes.some((e) => e.id === examChoice) ? examChoice : examTypes[0]?.id ?? '';
 
   const classNum = parseInt(activeClass.split('-')[0]);
   const section = activeClass.split('-')[1];
@@ -56,24 +61,25 @@ export default function TeacherMarksPage() {
     (s) => s.class === classNum && s.section === section && s.status === 'active'
   );
 
-  const [marks, setMarks] = useState<Record<string, string>>(() => {
-    const initial: Record<string, string> = {};
-    students
-      .filter((s) => s.class === classNum && s.section === section && s.status === 'active')
-      .forEach((s) => {
-        initial[s.id] = '';
-      });
-    return initial;
-  });
+  const selectedBatch = assignedBatches.find((b) => b.classNumber === classNum);
+  const subjects = selectedBatch?.subjects ?? [];
+  const selectedSubject = subjects.includes(subjectChoice) ? subjectChoice : subjects[0] ?? '';
+  const [drafts, setDrafts] = useState<Record<string, Record<string, string>>>({});
+  const context = JSON.stringify([activeClass, selectedExam, selectedSubject]);
+  const marks = Object.fromEntries(filteredStudents.map((student) => {
+    const saved = results.find((r) => r.studentId === student.id && r.examId === selectedExam)?.subjects.find((sub) => sub.name === selectedSubject);
+    return [student.id, drafts[context]?.[student.id] ?? (saved ? String(saved.obtainedMarks) : '')];
+  }));
+  const savedMaximum = results.find((r) => r.class === classNum && r.section === section && r.examId === selectedExam)?.subjects.find((sub) => sub.name === selectedSubject)?.maxMarks;
+  const [maximumDrafts, setMaximumDrafts] = useState<Record<string, string>>({});
+  const maxMarks = Number(maximumDrafts[context] ?? savedMaximum ?? maximum);
 
-  const maxMarks = 100;
-
-  const summary = useMemo(() => {
+  const summary = (() => {
     const entered: number[] = [];
     filteredStudents.forEach((s) => {
       const val = marks[s.id];
       if (val && val.trim() !== '') {
-        const num = parseInt(val);
+        const num = Number(val);
         if (!isNaN(num)) entered.push(num);
       }
     });
@@ -83,24 +89,26 @@ export default function TeacherMarksPage() {
     const highest = Math.max(...entered);
     const lowest = Math.min(...entered);
     const average = entered.reduce((a, b) => a + b, 0) / entered.length;
-    const passed = entered.filter((m) => m >= 33).length;
+    const passed = entered.filter((m) => m / maxMarks * 100 >= 33).length;
     const passPercent = (passed / entered.length) * 100;
     return { count: entered.length, highest, lowest, average: Math.round(average * 10) / 10, passPercent: Math.round(passPercent * 10) / 10 };
-  }, [marks, filteredStudents]);
+  })();
 
-  const examName = examTypes.find((e) => e.id === selectedExam)?.name || 'Unit Test 1';
+  const examName = examTypes.find((e) => e.id === selectedExam)?.name || 'Select examination';
 
   const handleSave = () => {
+    if (!selectedExam || !selectedSubject || !activeClass || !Number.isFinite(maxMarks) || maxMarks <= 0) { toast.error('Select a batch, subject, examination and valid maximum marks'); return; }
+    if (Object.values(marks).some((v) => v.trim() !== '' && (!Number.isFinite(Number(v)) || Number(v) < 0 || Number(v) > maxMarks))) { toast.error('Marks must be between zero and maximum marks'); return; }
     const toSave = filteredStudents.filter((s) => {
       const val = marks[s.id];
-      return val && val.trim() !== '' && !isNaN(parseInt(val));
+      return val && val.trim() !== '' && !isNaN(Number(val));
     });
     if (toSave.length === 0) {
       toast.error('Enter marks for at least one student');
       return;
     }
     toSave.forEach((student) => {
-      const obtained = parseInt(marks[student.id]);
+      const obtained = Number(marks[student.id]);
       const latest = useExamsStore.getState().results;
       const existing = latest.find((r) => r.studentId === student.id && r.examId === selectedExam);
       const subjects: SubjectResult[] = existing ? existing.subjects.map((sub) => ({ ...sub })) : [];
@@ -108,14 +116,14 @@ export default function TeacherMarksPage() {
         name: selectedSubject,
         maxMarks,
         obtainedMarks: obtained,
-        grade: getGrade(obtained),
+        grade: getGrade(obtained / maxMarks * 100),
       };
       const idx = subjects.findIndex((sub) => sub.name === selectedSubject);
       if (idx >= 0) subjects[idx] = row;
       else subjects.push(row);
       saveMarks(student.id, student.name, classNum, section, selectedExam, subjects);
     });
-    toast.success(`Marks saved for ${toSave.length} students`);
+    toast.success(`Results published for ${toSave.length} students. Students and parents can view their scorecards.`);
   };
 
   const handleDownload = () => {
@@ -140,7 +148,7 @@ export default function TeacherMarksPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Enter Marks</h1>
-        <p className="text-muted-foreground">Record student examination marks and grades</p>
+        <p className="text-muted-foreground">Select a batch, subject and examination. Saved results appear on student and parent scorecards.</p>
       </div>
 
       <Card>
@@ -148,7 +156,7 @@ export default function TeacherMarksPage() {
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="w-full sm:w-48">
               <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Batch</label>
-              <Select value={activeClass} onValueChange={(v) => v && setSelectedClass(v)}>
+              <Select items={assignedBatches.flatMap((batch) => batch.sections.map((sec) => ({ value: `${batch.classNumber}-${sec}`, label: `${batch.name} (${sec})` })))} value={activeClass} onValueChange={(v) => v && setSelectedClass(v)}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select Class" />
                 </SelectTrigger>
@@ -159,18 +167,18 @@ export default function TeacherMarksPage() {
             </div>
             <div className="w-full sm:w-48">
               <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Subject</label>
-              <Select value={selectedSubject} onValueChange={(v) => v && setSelectedSubject(v)}>
+              <Select items={subjects.map((name) => ({ value: name, label: name }))} value={selectedSubject} onValueChange={(v) => v && setSelectedSubject(v)}>
                 <SelectTrigger>
                   <SelectValue placeholder="Subject" />
                 </SelectTrigger>
                 <SelectContent>
-                  {(assignedBatches.find((b) => b.classNumber === classNum)?.subjects ?? ['Mathematics']).map((subject) => <SelectItem key={subject} value={subject}>{subject}</SelectItem>)}
+                  {subjects.map((subject) => <SelectItem key={subject} value={subject}>{subject}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div className="w-full sm:w-52">
               <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Examination</label>
-              <Select value={selectedExam} onValueChange={(v) => v && setSelectedExam(v)}>
+              <Select items={examTypes.map((exam) => ({ value: exam.id, label: exam.name }))} value={selectedExam} onValueChange={(v) => v && setSelectedExam(v)}>
                 <SelectTrigger>
                   <SelectValue placeholder="Exam" />
                 </SelectTrigger>
@@ -183,7 +191,15 @@ export default function TeacherMarksPage() {
                 </SelectContent>
               </Select>
             </div>
+            <div className="w-full sm:w-40"><label htmlFor="maximum-marks" className="text-xs font-medium text-muted-foreground mb-1.5 block">Maximum marks</label><Input id="maximum-marks" type="number" min="1" value={maximumDrafts[context] ?? savedMaximum ?? maximum} onChange={(e) => { setMaximum(e.target.value); setMaximumDrafts((prev) => ({ ...prev, [context]: e.target.value })); }} /></div>
           </div>
+          <div className="mt-5 rounded-lg border bg-muted/30 p-4"><label htmlFor="new-exam" className="text-sm font-medium">Add an examination</label><p className="mt-1 text-xs text-muted-foreground">For example: Sessional 1, Unit Test 1, Monthly Test or Final Examination.</p><div className="mt-3 flex flex-wrap gap-2"><Input id="new-exam" className="sm:max-w-xs" placeholder="Examination name" value={newExamName} onChange={(e) => setNewExamName(e.target.value)} /><Button variant="outline" onClick={() => {
+            const name = newExamName.trim(); if (!name) { toast.error('Enter an examination name'); return; }
+            const existing = examTypes.find((e) => e.name.toLowerCase() === name.toLowerCase());
+            const date = new Date().toISOString().slice(0, 10);
+            const exam = existing ?? addExam({ name, startDate: date, endDate: date, status: 'Completed' });
+            setSelectedExam(exam.id); setNewExamName('');
+          }}>Add examination</Button></div></div>
         </CardContent>
       </Card>
 
@@ -191,7 +207,7 @@ export default function TeacherMarksPage() {
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle className="text-lg">
-              {selectedSubject} &mdash; {examName} &mdash; Class {selectedClass}
+              {selectedSubject} &mdash; {examName} &mdash; {selectedBatch?.name ?? 'Select batch'} ({section})
             </CardTitle>
             <Badge variant="secondary" className="text-xs">
               Max Marks: {maxMarks}
@@ -211,6 +227,7 @@ export default function TeacherMarksPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
+                {!filteredStudents.length && <TableRow><TableCell colSpan={5} className="py-8 text-center text-muted-foreground">No active students in this batch.</TableCell></TableRow>}
                 {filteredStudents.map((student, idx) => {
                   const val = marks[student.id] || '';
                   const obtained = val.trim() !== '' ? parseInt(val) : NaN;
@@ -234,8 +251,8 @@ export default function TeacherMarksPage() {
                           value={val}
                           onChange={(e) => {
                             const newVal = e.target.value;
-                            if (newVal === '' || (parseInt(newVal) >= 0 && parseInt(newVal) <= maxMarks)) {
-                              setMarks((prev) => ({ ...prev, [student.id]: newVal }));
+                            if (newVal === '' || (Number(newVal) >= 0 && parseInt(newVal) <= maxMarks)) {
+                              setDrafts((prev) => ({ ...prev, [context]: { ...prev[context], [student.id]: newVal } }));
                             }
                           }}
                           placeholder="--"
@@ -259,7 +276,7 @@ export default function TeacherMarksPage() {
 
           {/* Grade Legend */}
           <div className="mt-4 p-3 bg-muted/50 rounded-lg">
-            <p className="text-xs font-medium text-muted-foreground mb-2">Grade Scale</p>
+            <p className="text-xs font-medium text-muted-foreground mb-2">Grade Scale (percentage)</p>
             <div className="flex flex-wrap gap-2">
               {[
                 { grade: 'A1', range: '91-100' },
@@ -315,9 +332,9 @@ export default function TeacherMarksPage() {
               <Download className="h-4 w-4 mr-2" />
               Download Marksheet
             </Button>
-            <Button onClick={handleSave}>
+            <Button disabled={!selectedExam || !selectedSubject || !filteredStudents.length} onClick={handleSave}>
               <Save className="h-4 w-4 mr-2" />
-              Save Marks
+              Save & Publish Results
             </Button>
           </div>
         </CardContent>

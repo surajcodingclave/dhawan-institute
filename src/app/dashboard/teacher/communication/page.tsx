@@ -98,7 +98,7 @@ export default function TeacherCommunicationPage() {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label>Recipient</Label>
-              <Select value={recipient} onValueChange={(v) => v && setRecipient(v)}>
+              <Select items={assignedBatches.flatMap((batch) => batch.sections.flatMap((sec) => [{ value: `${batch.classNumber}-${sec}|parents`, label: `Parents of ${batch.name} (${sec})` }, { value: `${batch.classNumber}-${sec}|students`, label: `Students of ${batch.name} (${sec})` }]))} value={recipient} onValueChange={(v) => v && setRecipient(v)}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select Recipient" />
                 </SelectTrigger>

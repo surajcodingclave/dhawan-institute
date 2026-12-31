@@ -48,9 +48,10 @@ export async function openRazorpayCheckout(input: {
   description: string;
 }): Promise<RazorpayCheckoutResult> {
   await loadScript();
-  if (!window.Razorpay) throw new Error('Razorpay is not available.');
+  const Razorpay = window.Razorpay;
+  if (!Razorpay) throw new Error('Razorpay is not available.');
   return new Promise((resolve, reject) => {
-    const checkout = new window.Razorpay({
+    const checkout = new Razorpay({
       key: input.keyId,
       amount: input.amountPaise,
       currency: 'INR',

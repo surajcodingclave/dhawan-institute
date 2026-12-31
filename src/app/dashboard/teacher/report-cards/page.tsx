@@ -65,7 +65,7 @@ export default function TeacherReportCardsPage() {
       </div>
 
       <div className="w-48">
-          <Select value={activeClass} onValueChange={(v) => v && setSelectedClass(v)}>
+          <Select items={assignedBatches.flatMap((batch) => batch.sections.map((sec) => ({ value: `${batch.classNumber}-${sec}`, label: `${batch.name} (${sec})` })))} value={activeClass} onValueChange={(v) => v && setSelectedClass(v)}>
           <SelectTrigger>
             <SelectValue placeholder="Select Class" />
           </SelectTrigger>

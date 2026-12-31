@@ -288,7 +288,7 @@ export default function TeacherAssignmentsPage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                     <Label>Batch</Label>
-                <Select value={assignClass} onValueChange={(v) => v && setAssignClass(v)}>
+                <Select items={assignedBatches.map((batch) => ({ value: String(batch.classNumber), label: batch.name }))} value={assignClass} onValueChange={(v) => v && setAssignClass(v)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select Batch" />
                   </SelectTrigger>
@@ -378,7 +378,7 @@ export default function TeacherAssignmentsPage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Batch</Label>
-                <Select value={assignClass} onValueChange={(v) => v && setAssignClass(v)}>
+                <Select items={assignedBatches.map((batch) => ({ value: String(batch.classNumber), label: batch.name }))} value={assignClass} onValueChange={(v) => v && setAssignClass(v)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select Batch" />
                   </SelectTrigger>

@@ -2,13 +2,8 @@
 
 import { useState } from 'react';
 import { useAuthStore } from '@/lib/store';
-import { PORTAL_ACCOUNTS, APP_NAME, COMPANY_NAME } from '@/lib/constants';
+import { APP_NAME, COMPANY_NAME } from '@/lib/constants';
 import {
-  Shield,
-  Crown,
-  GraduationCap,
-  BookOpen,
-  Users,
   Eye,
   EyeOff,
   LogIn,
@@ -20,50 +15,11 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 
-const ROLE_ICONS: Record<string, React.ElementType> = {
-  'super-admin': Shield,
-  admin: Crown,
-  teacher: GraduationCap,
-  student: BookOpen,
-  parent: Users,
-};
-
-const ROLE_GRADIENT: Record<string, string> = {
-  'super-admin': 'from-purple-500/20 to-purple-700/10 hover:from-purple-500/30 hover:to-purple-700/20 border-purple-500/30',
-  admin: 'from-blue-500/20 to-blue-700/10 hover:from-blue-500/30 hover:to-blue-700/20 border-blue-500/30',
-  teacher: 'from-emerald-500/20 to-emerald-700/10 hover:from-emerald-500/30 hover:to-emerald-700/20 border-emerald-500/30',
-  accountant: 'from-amber-500/20 to-amber-700/10 hover:from-amber-500/30 hover:to-amber-700/20 border-amber-500/30',
-  student: 'from-cyan-500/20 to-cyan-700/10 hover:from-cyan-500/30 hover:to-cyan-700/20 border-cyan-500/30',
-  parent: 'from-rose-500/20 to-rose-700/10 hover:from-rose-500/30 hover:to-rose-700/20 border-rose-500/30',
-  librarian: 'from-teal-500/20 to-teal-700/10 hover:from-teal-500/30 hover:to-teal-700/20 border-teal-500/30',
-};
-
-const ROLE_ICON_COLOR: Record<string, string> = {
-  'super-admin': 'text-purple-400',
-  admin: 'text-blue-400',
-  teacher: 'text-emerald-400',
-  accountant: 'text-amber-400',
-  student: 'text-cyan-400',
-  parent: 'text-rose-400',
-  librarian: 'text-teal-400',
-};
-
-const ROLE_RING: Record<string, string> = {
-  'super-admin': 'ring-purple-500/50',
-  admin: 'ring-blue-500/50',
-  teacher: 'ring-emerald-500/50',
-  accountant: 'ring-amber-500/50',
-  student: 'ring-cyan-500/50',
-  parent: 'ring-rose-500/50',
-  librarian: 'ring-teal-500/50',
-};
-
 export default function LoginPage() {
   const login = useAuthStore((s) => s.login);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [selectedRole, setSelectedRole] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   async function handleLogin(e: React.FormEvent) {
@@ -198,33 +154,6 @@ export default function LoginPage() {
                   )}
                 </Button>
               </form>
-
-              <div className="mt-6 space-y-3">
-                <p className="text-center text-xs uppercase tracking-widest text-slate-400">Quick test login</p>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {PORTAL_ACCOUNTS.map((account) => {
-                    const Icon = ROLE_ICONS[account.role] || Shield;
-                    const selected = selectedRole === account.role;
-                    return (
-                      <button
-                        key={account.role}
-                        type="button"
-                        onClick={() => {
-                          setSelectedRole(account.role);
-                          setEmail(account.email);
-                          setPassword(account.password);
-                        }}
-                        className={`rounded-xl border bg-gradient-to-br p-3 text-left transition ${ROLE_GRADIENT[account.role]} ${selected ? `ring-2 ${ROLE_RING[account.role]}` : ''}`}
-                      >
-                        <Icon className={`mb-1 h-4 w-4 ${ROLE_ICON_COLOR[account.role]}`} />
-                        <p className="text-sm font-semibold text-white">{account.label}</p>
-                        <p className="truncate text-[10px] text-slate-400">{account.email}</p>
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className="text-center text-[11px] text-slate-500">Click a role to autofill, then Sign In. Password: {PORTAL_ACCOUNTS[0]?.password}</p>
-              </div>
             </CardContent>
           </Card>
         </div>

@@ -391,16 +391,13 @@ export default function TeacherDashboard() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2">
-                <Label>Class</Label>
-                <Select value={assignClass} onValueChange={(v) => v && setAssignClass(v)}>
+                <Label>Batch</Label>
+                <Select items={assignedBatches.flatMap((batch) => batch.sections.map((sec) => ({ value: `${batch.classNumber}-${sec}`, label: `${batch.name} (${sec})` })))} value={assignClass} onValueChange={(v) => v && setAssignClass(v)}>
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select class" />
+                    <SelectValue placeholder="Select batch" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="10-A">Class 10-A</SelectItem>
-                    <SelectItem value="9-B">Class 9-B</SelectItem>
-                    <SelectItem value="8-A">Class 8-A</SelectItem>
-                    <SelectItem value="7-C">Class 7-C</SelectItem>
+                    {assignedBatches.flatMap((batch) => batch.sections.map((sec) => <SelectItem key={`${batch.id}-${sec}`} value={`${batch.classNumber}-${sec}`}>{batch.name} ({sec})</SelectItem>))}
                   </SelectContent>
                 </Select>
               </div>
@@ -480,16 +477,13 @@ export default function TeacherDashboard() {
           </DialogHeader>
           <div className="grid gap-4 py-2">
             <div className="grid gap-2">
-              <Label>Class</Label>
-              <Select value={msgClass} onValueChange={(v) => v && setMsgClass(v)}>
+              <Label>Batch</Label>
+              <Select items={assignedBatches.flatMap((batch) => batch.sections.map((sec) => ({ value: `${batch.classNumber}-${sec}`, label: `${batch.name} (${sec})` })))} value={msgClass} onValueChange={(v) => v && setMsgClass(v)}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select class" />
+                  <SelectValue placeholder="Select batch" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="10-A">Class 10-A</SelectItem>
-                  <SelectItem value="9-B">Class 9-B</SelectItem>
-                  <SelectItem value="8-A">Class 8-A</SelectItem>
-                  <SelectItem value="7-C">Class 7-C</SelectItem>
+                  {assignedBatches.flatMap((batch) => batch.sections.map((sec) => <SelectItem key={`${batch.id}-${sec}`} value={`${batch.classNumber}-${sec}`}>{batch.name} ({sec})</SelectItem>))}
                 </SelectContent>
               </Select>
             </div>

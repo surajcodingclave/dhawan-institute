@@ -107,7 +107,7 @@ export default function TeacherAttendancePage() {
       <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-end">
         <div className="w-48">
           <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Batch</label>
-          <Select value={activeClass} onValueChange={(v) => v && setSelectedClass(v)}>
+          <Select items={assignedBatches.flatMap((batch) => batch.sections.map((sec) => ({ value: `${batch.classNumber}-${sec}`, label: `${batch.name} (${sec})` })))} value={activeClass} onValueChange={(v) => v && setSelectedClass(v)}>
             <SelectTrigger>
               <SelectValue placeholder="Select Class" />
             </SelectTrigger>

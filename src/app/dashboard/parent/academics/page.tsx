@@ -28,8 +28,8 @@ export default function ParentAcademicsPage() {
   const child = children.find((c) => c.id === selectedId) ?? children[0];
 
   const childResults = child ? results.filter((r) => r.studentId === child.id) : [];
-  const halfYearlyResult =
-    childResults.find((r) => r.examId === 'EXAM003') ?? childResults[0];
+  const [selectedExam, setSelectedExam] = useState('');
+  const halfYearlyResult = childResults.find((r) => r.examId === selectedExam) ?? childResults[childResults.length - 1];
   const examName = halfYearlyResult
     ? examTypes.find((e) => e.id === halfYearlyResult.examId)?.name ?? 'Examination'
     : '';
@@ -87,6 +87,7 @@ export default function ParentAcademicsPage() {
         </div>
       </div>
 
+      {!!childResults.length && <div className="space-y-2"><p className="text-sm font-medium">Examination scorecard</p><Select items={childResults.map((r) => ({ value: r.examId, label: examTypes.find((e) => e.id === r.examId)?.name ?? r.examId }))} value={halfYearlyResult?.examId ?? ''} onValueChange={(value) => value && setSelectedExam(value)}><SelectTrigger className="w-full sm:w-72"><SelectValue placeholder="Select examination" /></SelectTrigger><SelectContent>{childResults.map((r) => <SelectItem key={r.examId} value={r.examId}>{examTypes.find((e) => e.id === r.examId)?.name ?? r.examId}</SelectItem>)}</SelectContent></Select></div>}
       {!halfYearlyResult ? (
         <p className="text-sm text-muted-foreground">No exam results available for this child.</p>
       ) : (
