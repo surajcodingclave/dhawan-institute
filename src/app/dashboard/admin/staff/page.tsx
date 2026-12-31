@@ -56,15 +56,8 @@ const emptyForm: TeacherForm = {
 export default function StaffPage() {
   const batches = useBatches();
   const teachers = useTeachersStore((s) => s.teachers);
-  const setTeachers = useTeachersStore((s) => s.setTeachers);
-  const addTeacher = useTeachersStore((s) => s.addTeacher);
   const updateTeacher = useTeachersStore((s) => s.updateTeacher);
   const removeTeacher = useTeachersStore((s) => s.removeTeacher);
-  useEffect(() => {
-    fetch('/api/state/teachers', { credentials: 'include', cache: 'no-store' }).then(async (response) => {
-      if (response.ok) { const result = await response.json(); setTeachers(result.state?.teachers ?? []); }
-    }).catch(() => undefined);
-  }, [setTeachers]);
 
   const [search, setSearch] = useState('');
   const [deptFilter, setDeptFilter] = useState('all');
@@ -177,7 +170,7 @@ export default function StaffPage() {
       const response = await fetch('/api/staff', { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ staff: payload, password: form.formPassword }) });
       const result = await response.json().catch(() => null) as { staff?: Teacher; error?: string } | null;
       if (!response.ok || !result?.staff) { toast.error(result?.error || 'Could not create staff login'); return; }
-      addTeacher(result.staff);
+      await useTeachersStore.persist.rehydrate();
       const created = result as { staff?: Teacher; account?: PortalAccount };
       if (created.account) setAccounts((list) => [...list, created.account!]);
       toast.success(`Added ${payload.name}`);
