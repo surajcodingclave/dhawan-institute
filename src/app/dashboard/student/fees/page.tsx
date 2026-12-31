@@ -258,7 +258,7 @@ export default function StudentFeesPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">My receipts</CardTitle>
-          <CardDescription>Razorpay / dummy payments for this login</CardDescription>
+          <CardDescription>Payment receipts for this student</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {!myPayments.length && <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">Receipts appear here after you pay.</p>}
@@ -266,7 +266,7 @@ export default function StudentFeesPage() {
             <div key={payment.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-4">
               <div>
                 <p className="font-medium">{payment.receiptNo} · {formatINR(payment.amount)}</p>
-                <p className="text-xs text-muted-foreground">{new Date(payment.paymentDate).toLocaleString('en-IN')} · Razorpay{payment.dummy ? ' dummy' : ''}</p>
+                <p className="text-xs text-muted-foreground">{new Date(payment.paymentDate).toLocaleString('en-IN')} · {payment.paymentMode}{payment.dummy ? ' (test)' : ''}</p>
               </div>
               <Button variant="outline" size="sm" onClick={() => setReceipt(payment)}>View receipt</Button>
             </div>

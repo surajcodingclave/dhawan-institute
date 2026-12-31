@@ -50,7 +50,9 @@ export interface FeePayment {
   status: 'Paid';
   receiptNo: string;
   paymentDate: string;
-  paymentMode: 'Razorpay';
+  paymentMode: 'Razorpay' | NonNullable<FeeRecord['paymentMode']>;
+  feeRecordId?: string;
+  historical?: boolean;
   razorpayOrderId: string;
   razorpayPaymentId: string;
   razorpaySignature?: string;

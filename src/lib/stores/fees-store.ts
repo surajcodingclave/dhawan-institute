@@ -64,33 +64,34 @@ export const useFeesStore = create<FeesState>()(
         }),
       addStructure: (row) => set({ feeStructure: [...get().feeStructure, row] }),
       collectFee: (recordId, amount, mode) => {
-        let updated: FeeRecord | undefined;
-        set({
-          feeRecords: get().feeRecords.map((r) => {
-            if (r.id !== recordId) return r;
-            const paid = Math.min(r.amount, r.paid + amount);
-            const due = Math.max(0, r.amount - paid);
-            updated = {
-              ...r,
-              paid,
-              due,
-              status: statusOf(paid, r.amount),
-              paymentDate: todayISO(),
-              paymentMode: mode,
-              receiptNo: r.receiptNo ?? nextPrefixedId('REC-2026-', get().feeRecords.map((x) => x.receiptNo ?? '')),
-            };
-            return updated;
-          }),
-        });
+        const record = get().feeRecords.find((r) => r.id === recordId);
+        if (!record) return undefined;
+        if (!Number.isFinite(amount) || amount <= 0 || amount > record.due) throw new Error('Enter an amount within the pending balance.');
+        const receiptNo = nextPrefixedId('REC-' + new Date().getFullYear() + '-', [...get().feeRecords.map((r) => r.receiptNo ?? ''), ...get().payments.map((p) => p.receiptNo)]);
+        const paid = record.paid + amount;
+        const updated: FeeRecord = { ...record, paid, due: Math.max(0, record.amount - paid), status: statusOf(paid, record.amount), paymentDate: todayISO(), paymentMode: mode, receiptNo };
+        const payment: FeePayment = {
+          id: crypto.randomUUID(), feeRecordId: record.id, studentId: record.studentId, studentName: record.studentName,
+          class: record.class, section: record.section, amount, status: 'Paid', receiptNo, paymentDate: new Date().toISOString(),
+          paymentMode: mode, razorpayOrderId: '', razorpayPaymentId: '', dummy: false, remarks: 'Fee collected by the institute',
+        };
+        set({ feeRecords: get().feeRecords.map((r) => r.id === recordId ? updated : r), payments: [payment, ...get().payments] });
         return updated;
       },
       collectFamilyFees: (familyId, familyName, recordIds, amount, mode, remarks) => {
-        const records = get().feeRecords.filter((r) => recordIds.includes(r.id));
+        const records = get().feeRecords.filter((r) => recordIds.includes(r.id) && r.familyId === familyId);
+        const due = records.reduce((sum, r) => sum + r.due, 0);
+        if (!Number.isFinite(amount) || amount <= 0 || amount > due) throw new Error('Enter an amount within the family pending balance.');
+        const allocations: FeePayment[] = [];
+        const receiptNumbers = [...get().feeRecords.map((r) => r.receiptNo ?? ''), ...get().payments.map((p) => p.receiptNo)];
         let remaining = amount;
         const updated = get().feeRecords.map((r) => {
-          if (!recordIds.includes(r.id) || remaining <= 0) return r;
+          if (!records.some((record) => record.id === r.id) || remaining <= 0 || r.due <= 0) return r;
           const pay = Math.min(r.due, remaining);
           remaining -= pay;
+          const receiptNo = nextPrefixedId('REC-' + new Date().getFullYear() + '-', receiptNumbers);
+          receiptNumbers.push(receiptNo);
+          allocations.push({ id: crypto.randomUUID(), feeRecordId: r.id, studentId: r.studentId, studentName: r.studentName, class: r.class, section: r.section, amount: pay, status: 'Paid', receiptNo, paymentDate: new Date().toISOString(), paymentMode: mode, razorpayOrderId: '', razorpayPaymentId: '', dummy: false, remarks: remarks || 'Family fee collection' });
           const paid = r.paid + pay;
           const due = Math.max(0, r.amount - paid);
           return {
@@ -100,7 +101,7 @@ export const useFeesStore = create<FeesState>()(
             status: statusOf(paid, r.amount),
             paymentDate: todayISO(),
             paymentMode: mode,
-            receiptNo: r.receiptNo ?? nextPrefixedId('REC-2026-', get().feeRecords.map((x) => x.receiptNo ?? '')),
+            receiptNo,
           };
         });
         const payment: FamilyPayment = {
@@ -115,7 +116,7 @@ export const useFeesStore = create<FeesState>()(
           billingMonth: CURRENT_BILLING_MONTH,
           remarks,
         };
-        set({ feeRecords: updated, familyPayments: [payment, ...get().familyPayments] });
+        set({ feeRecords: updated, familyPayments: [payment, ...get().familyPayments], payments: [...allocations, ...get().payments] });
         return payment;
       },
       addFeeRecord: (input) => {

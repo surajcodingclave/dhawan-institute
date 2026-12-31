@@ -12,7 +12,7 @@ export function FeeReceiptCard({ payment, institute }: { payment: FeePayment; in
       <div id={`receipt-${payment.id}`} className="rounded-xl border bg-white p-6 text-slate-900 print:border-0">
         <div className="flex items-start justify-between border-b pb-4">
           <div>
-            <p className="text-xs uppercase tracking-wide text-slate-500">Fee receipt</p>
+            <p className="text-xs uppercase tracking-wide text-slate-500">{payment.historical ? 'Historical collection summary' : 'Fee receipt'}</p>
             <h3 className="text-xl font-bold">{institute || 'EduClave'}</h3>
           </div>
           <div className="text-right">
@@ -25,10 +25,10 @@ export function FeeReceiptCard({ payment, institute }: { payment: FeePayment; in
           <div><dt className="text-slate-500">Student ID</dt><dd>{payment.studentId}</dd></div>
           <div><dt className="text-slate-500">Batch</dt><dd>{payment.class}{payment.section ? `-${payment.section}` : ''}</dd></div>
           <div><dt className="text-slate-500">Amount paid</dt><dd className="text-lg font-bold text-green-700">{formatINR(payment.amount)}</dd></div>
-          <div><dt className="text-slate-500">Mode</dt><dd>Razorpay{payment.dummy ? ' (test / dummy)' : ''}</dd></div>
+          <div><dt className="text-slate-500">Mode</dt><dd>{payment.historical ? 'See historical summary note' : payment.paymentMode}{payment.dummy ? ' (test / dummy)' : ''}</dd></div>
           <div><dt className="text-slate-500">Status</dt><dd className="font-medium text-green-700">{payment.status}</dd></div>
-          <div className="sm:col-span-2"><dt className="text-slate-500">Razorpay order</dt><dd className="break-all font-mono text-xs">{payment.razorpayOrderId}</dd></div>
-          <div className="sm:col-span-2"><dt className="text-slate-500">Payment ID</dt><dd className="break-all font-mono text-xs">{payment.razorpayPaymentId}</dd></div>
+          {payment.razorpayOrderId && <div className="sm:col-span-2"><dt className="text-slate-500">Razorpay order</dt><dd className="break-all font-mono text-xs">{payment.razorpayOrderId}</dd></div>}
+          {payment.razorpayPaymentId && <div className="sm:col-span-2"><dt className="text-slate-500">Payment ID</dt><dd className="break-all font-mono text-xs">{payment.razorpayPaymentId}</dd></div>}
         </dl>
         <p className="mt-4 text-xs text-slate-500">{payment.remarks}</p>
       </div>
