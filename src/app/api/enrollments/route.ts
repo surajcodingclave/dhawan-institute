@@ -7,6 +7,7 @@ import { document, scopeFor, putDocument, validateData, GLOBAL } from '@/lib/ser
 import { passwordSchema, insertAccount } from '@/lib/server/accounts';
 import { verifyPassword } from '@/lib/server/password';
 import { rows } from '@/lib/module-contracts';
+import { sealAdminPassword } from '@/lib/server/secrets';
 
 export async function POST(request: Request) { return endpoint(async () => {
   sameOrigin(request); const actor=await currentUser(); assert(actor.role==='admin',403,'Institute Admin required'); const scope=scopeFor(actor);
@@ -27,6 +28,7 @@ export async function POST(request: Request) { return endpoint(async () => {
     const student={...input.student,id,email:input.student.email.toLowerCase(),familyId,siblingOrder,status:'active'};
     studentDoc.data.students=[...rows(studentDoc.data,'students'),student];validateData('students',studentDoc.data);await putDocument(client,scope,'students',studentDoc.data);
     await insertAccount(client,{name:String(input.student.name),email:student.email,password:input.studentPassword,role:'student',instituteId:scope,studentId:id,familyId,status:'Active'},actor);
+    if(parent) await client.query("UPDATE app_users SET profile=jsonb_set(profile,'{sealedPassword}',to_jsonb($2::text)) WHERE id=$1", [parent.id, sealAdminPassword(parent.id, input.parentPassword)]);
     if(!parent)await insertAccount(client,{name:String(input.student.fatherName),email:input.parentEmail,password:input.parentPassword,role:'parent',instituteId:scope,familyId,status:'Active'},actor);
     await audit(client,actor.id,scope,'student.enroll',id);return {student};
   });

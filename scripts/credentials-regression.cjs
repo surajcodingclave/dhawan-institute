@@ -1,0 +1,21 @@
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const ts = require('typescript');
+const env = {};
+const exported = {};
+const code = ts.transpileModule(fs.readFileSync('src/lib/server/secrets.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+vm.runInNewContext(code, { exports: exported, Buffer, process: { env }, require: (name) => {
+  if (name === 'server-only') return {};
+  if (name === './http') return { assert: (condition, status, message) => { if (!condition) throw Error(`${status}: ${message}`); } };
+  return require(name);
+} });
+assert.throws(() => exported.sealAdminPassword('student', 'ExamplePassword123!'), /ADMIN_CREDENTIAL_KEY/);
+env.ADMIN_CREDENTIAL_KEY = require('node:crypto').randomBytes(32).toString('hex');
+const sealed = exported.sealAdminPassword('student', 'ExamplePassword123!');
+assert.equal(exported.openAdminPassword('student', sealed), 'ExamplePassword123!');
+assert.notEqual(sealed, 'ExamplePassword123!');
+assert.throws(() => exported.openAdminPassword('parent', sealed));
+env.ADMIN_CREDENTIAL_KEY = 'invalid';
+assert.throws(() => exported.sealAdminPassword('student', 'ExamplePassword123!'), /ADMIN_CREDENTIAL_KEY/);
+console.log('PASS: missing/invalid keys reject password saving; encrypted credentials round-trip only for the correct account.');

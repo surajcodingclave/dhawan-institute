@@ -7,12 +7,11 @@ export const managedLoginRoles = ['admin', 'teacher', 'accountant', 'librarian',
 
 function adminKey() {
   const value = process.env.ADMIN_CREDENTIAL_KEY || '';
-  assert(/^[a-f0-9]{64}$/i.test(value), 503, 'Admin credential encryption key is missing or invalid');
+  assert(/^[a-f0-9]{64}$/i.test(value), 503, 'Password viewing is not configured. Set ADMIN_CREDENTIAL_KEY on the server before creating or resetting portal passwords.');
   return Buffer.from(value, 'hex');
 }
 
 export function sealAdminPassword(id: string, password: string) {
-  if (!process.env.ADMIN_CREDENTIAL_KEY) return undefined;
   const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', adminKey(), iv);
   cipher.setAAD(Buffer.from(id));

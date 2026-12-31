@@ -20,7 +20,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       assert(admin, 404, 'Account unavailable');
       const instituteStaff = ['student', 'parent', 'teacher', 'accountant', 'librarian'].includes(String(admin.role));
       assert(actor.role === 'super-admin' || (actor.instituteId && admin.institute_id === actor.instituteId && instituteStaff), 403, 'Account access denied');
-      assert(admin.sealed, 404, 'No saved password. Reset this password from Edit first.');
+      assert(admin.sealed, 404, 'This account was created without a saved password. Set a new password from Edit, or ask the account holder to sign in once after password viewing is configured.');
       const password = openAdminPassword(id, admin.sealed);
       assert(await verifyPassword(password, admin.password_hash), 409, 'Saved password is outdated');
       await audit(client, actor.id, admin.institute_id, 'account.password.reveal', id);
