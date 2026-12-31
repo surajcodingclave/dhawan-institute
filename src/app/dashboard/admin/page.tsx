@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { recentActivities } from '@/data/dashboard-stats';
+import { useAuthStore } from '@/lib/store';
 import { useStudentsStore } from '@/lib/stores/students-store';
 import { useTeachersStore } from '@/lib/stores/teachers-store';
 import { useFeesStore } from '@/lib/stores/fees-store';
@@ -117,6 +118,8 @@ function formatRevenue(value: number) {
 }
 
 export default function AdminDashboardPage() {
+  const user = useAuthStore((s) => s.user);
+  const adminName = user?.name?.trim() || user?.email || 'Admin';
   const router = useRouter();
   const [activeDialog, setActiveDialog] = useState<string | null>(null);
   const students = useStudentsStore((s) => s.students);
@@ -414,7 +417,7 @@ export default function AdminDashboardPage() {
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
-            {greeting}, Dr. Priya Sharma
+            {greeting}, {adminName}
           </h1>
           <p className="text-muted-foreground mt-1">{dateStr} &mdash; Academic Session 2025-26</p>
         </div>

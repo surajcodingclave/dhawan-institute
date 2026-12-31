@@ -75,9 +75,9 @@ const navigationByRole: Record<UserRole, NavItem[]> = {
   ],
   admin: [
     { title: 'Dashboard', href: '/dashboard/admin', icon: LayoutDashboard },
-    { title: 'Students', href: '/dashboard/admin/students', icon: GraduationCap },
     { title: 'Staff / HR', href: '/dashboard/admin/staff', icon: Users },
     { title: 'Batches & Subjects', href: '/dashboard/admin/academic-config', icon: Settings },
+    { title: 'Students', href: '/dashboard/admin/students', icon: GraduationCap },
     { title: 'Online Examinations', href: '/dashboard/admin/online-exams', icon: FileCheck },
     { title: 'Attendance', href: '/dashboard/admin/attendance', icon: ClipboardCheck },
     { title: 'Academics', href: '/dashboard/admin/academics', icon: BookOpen },
